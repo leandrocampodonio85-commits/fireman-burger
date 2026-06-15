@@ -617,25 +617,37 @@ function setMode(m) {
 
 /* ── CARREGAR ── */
 async function load() {
+  const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
   try {
-    const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
-    const [rI, rR, rF, rT] = await Promise.all([
+    const [rI, rR] = await Promise.all([
       req('checklist_itens?ativo=eq.true&order=turno,ordem'),
-      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`),
-      req('freezers?ativo=eq.true&order=ordem'),
-      req(`temperaturas_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
+      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
     ]);
-    if (!rI.ok || !rR.ok || !rF.ok || !rT.ok) throw 0;
+    if (!rI.ok || !rR.ok) throw 0;
     itens = await rI.json();
     registros = await rR.json();
-    freezers = await rF.json();
-    tempRegistros = await rT.json();
-    renderTabs();
-    render();
   } catch {
     document.getElementById('lista').innerHTML =
       '<div class="vazio">Erro de conexão.<br>Verifique e tente novamente.</div>';
+    return;
   }
+
+  // Temperaturas: tabelas opcionais — se não existirem ainda, segue sem quebrar o resto
+  try {
+    const [rF, rT] = await Promise.all([
+      req('freezers?ativo=eq.true&order=ordem'),
+      req(`temperaturas_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
+    ]);
+    if (!rF.ok || !rT.ok) throw 0;
+    freezers = await rF.json();
+    tempRegistros = await rT.json();
+  } catch {
+    freezers = [];
+    tempRegistros = [];
+  }
+
+  renderTabs();
+  render();
 }
 
 function renderTabs() {
@@ -871,14 +883,17 @@ async function loadQuadroMes() {
   const lastDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
   const end = toISO(lastDay);
   try {
-    const [r, rT] = await Promise.all([
-      req(`checklist_registros?data=gte.${start}&data=lte.${end}`),
-      req(`temperaturas_registros?data=gte.${start}&data=lte.${end}`)
-    ]);
-    if (!r.ok || !rT.ok) throw 0;
+    const r = await req(`checklist_registros?data=gte.${start}&data=lte.${end}`);
+    if (!r.ok) throw 0;
     registrosQuadro = await r.json();
+  } catch { registrosQuadro = []; }
+
+  try {
+    const rT = await req(`temperaturas_registros?data=gte.${start}&data=lte.${end}`);
+    if (!rT.ok) throw 0;
     tempRegistrosQuadro = await rT.json();
-  } catch { registrosQuadro = []; tempRegistrosQuadro = []; }
+  } catch { tempRegistrosQuadro = []; }
+
   renderQuadro();
 }
 
