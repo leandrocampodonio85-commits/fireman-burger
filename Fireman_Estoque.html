@@ -188,6 +188,20 @@ body{
 .value-num{
   font-family:var(--font-d);font-weight:800;font-size:22px;color:var(--text);
 }
+.value-banner.venda{
+  background:rgba(34,197,94,.07);
+  border:1px solid rgba(34,197,94,.3);
+  border-left:4px solid var(--ember-ok);
+  margin-top:8px;
+}
+.value-banner.venda .value-lbl{color:var(--ember-ok)}
+.value-banner.lucro{
+  background:rgba(99,179,237,.07);
+  border:1px solid rgba(99,179,237,.3);
+  border-left:4px solid #63B3ED;
+  margin-top:8px;
+}
+.value-banner.lucro .value-lbl{color:#63B3ED}
 
 /* ── SEARCH + FILTER ── */
 .search-wrap{margin:14px 14px 0}
@@ -513,8 +527,16 @@ body{
     </div>
 
     <div class="value-banner">
-      <span class="value-lbl">💰 Valor total em estoque</span>
+      <span class="value-lbl">💰 Custo do estoque</span>
       <span class="value-num" id="valorTotalEstoque">R$ 0,00</span>
+    </div>
+    <div class="value-banner venda">
+      <span class="value-lbl">💵 Valor de venda</span>
+      <span class="value-num" id="valorVendaEstoque">R$ 0,00</span>
+    </div>
+    <div class="value-banner lucro">
+      <span class="value-lbl">📈 Lucro potencial</span>
+      <span class="value-num" id="lucroEstoque">R$ 0,00</span>
     </div>
 
     <div class="alert-banner" id="alertBanner">
@@ -613,9 +635,12 @@ body{
           <div class="campo"><label>Custo unit. (R$)</label>
             <input type="number" id="cCusto" value="0" min="0" step="0.01">
           </div>
-          <div class="campo"><label>Fornecedor</label>
-            <input type="text" id="cForn" placeholder="Nome">
+          <div class="campo"><label>Preço de venda (R$)</label>
+            <input type="number" id="cVenda" value="0" min="0" step="0.01">
           </div>
+        </div>
+        <div class="campo"><label>Fornecedor</label>
+          <input type="text" id="cForn" placeholder="Nome">
         </div>
         <div class="campo"><label>Localização</label>
           <input type="text" id="cLoc" placeholder="Ex: Freezer 1">
@@ -682,9 +707,12 @@ body{
       <div class="campo"><label>Custo unit. (R$)</label>
         <input type="number" id="eCusto" min="0" step="0.01">
       </div>
-      <div class="campo"><label>Estoque mínimo</label>
-        <input type="number" id="eMin" min="0" step="0.01">
+      <div class="campo"><label>Preço de venda (R$)</label>
+        <input type="number" id="eVenda" min="0" step="0.01">
       </div>
+    </div>
+    <div class="campo"><label>Estoque mínimo</label>
+      <input type="number" id="eMin" min="0" step="0.01">
     </div>
     <div class="campo"><label>Fornecedor</label>
       <input type="text" id="eForn" placeholder="Nome do fornecedor">
@@ -790,6 +818,14 @@ function render() {
   document.getElementById('valorTotalEstoque').textContent =
     'R$ ' + valorTotal.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
 
+  const valorVenda = cache.reduce((s, i) => s + (parseFloat(i.quantidade)||0) * (parseFloat(i.preco_venda)||0), 0);
+  document.getElementById('valorVendaEstoque').textContent =
+    'R$ ' + valorVenda.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  const lucro = valorVenda - valorTotal;
+  document.getElementById('lucroEstoque').textContent =
+    'R$ ' + lucro.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+
   if (!lista.length) {
     document.getElementById('listaEstoque').innerHTML =
       '<div class="vazio">Nenhum item encontrado.<br>Tente outro filtro.</div>';
@@ -816,7 +852,8 @@ function render() {
             <span class="cat-badge">${it.categoria || 'Outros'}</span>
             <span class="ember-dot ${STATUS_DOTS[st]}">${STATUS_LABELS[st]}</span>
             <span class="min-lbl">mín ${fmtN(min)} ${it.unidade || ''}</span>
-            ${parseFloat(it.custo_unitario) > 0 ? `<span class="min-lbl">· R$ ${parseFloat(it.custo_unitario).toFixed(2)}/${it.unidade||'un'}</span>` : `<span class="min-lbl" style="color:var(--red)">· sem custo</span>`}
+            ${parseFloat(it.custo_unitario) > 0 ? `<span class="min-lbl">· custo R$ ${parseFloat(it.custo_unitario).toFixed(2)}</span>` : `<span class="min-lbl" style="color:var(--red)">· sem custo</span>`}
+            ${parseFloat(it.preco_venda) > 0 ? `<span class="min-lbl" style="color:var(--ember-ok)">· venda R$ ${parseFloat(it.preco_venda).toFixed(2)}</span>` : ''}
           </div>
           <button class="btn-mov" onclick="event.stopPropagation();atalho('${it.id}')">↕ MOV</button>
         </div>
@@ -834,6 +871,7 @@ function abrirEdicaoItem(id) {
   document.getElementById('modalEditTitulo').innerHTML = `Editar <em>${it.nome}</em>`;
   document.getElementById('eQtd').value   = parseFloat(it.quantidade) || 0;
   document.getElementById('eCusto').value = parseFloat(it.custo_unitario) || 0;
+  document.getElementById('eVenda').value = parseFloat(it.preco_venda) || 0;
   document.getElementById('eMin').value   = parseFloat(it.estoque_minimo) || 0;
   document.getElementById('eForn').value  = it.fornecedor || '';
   document.getElementById('modalEdit').classList.add('show');
@@ -852,6 +890,7 @@ async function salvarEdicaoItem() {
       body: JSON.stringify({
         quantidade: parseFloat(document.getElementById('eQtd').value) || 0,
         custo_unitario: parseFloat(document.getElementById('eCusto').value) || 0,
+        preco_venda: parseFloat(document.getElementById('eVenda').value) || 0,
         estoque_minimo: parseFloat(document.getElementById('eMin').value) || 0,
         fornecedor: document.getElementById('eForn').value.trim() || null,
       })
@@ -977,6 +1016,7 @@ async function salvarCad() {
         quantidade:   parseFloat(document.getElementById('cQtd').value) || 0,
         estoque_minimo: parseFloat(document.getElementById('cMin').value) || 0,
         custo_unitario: parseFloat(document.getElementById('cCusto').value) || 0,
+        preco_venda:  parseFloat(document.getElementById('cVenda').value) || 0,
         fornecedor:   document.getElementById('cForn').value.trim(),
         localizacao:  document.getElementById('cLoc').value.trim(),
       })
@@ -984,7 +1024,7 @@ async function salvarCad() {
     if (!r.ok) throw 0;
     toast('✓ Item cadastrado!');
     ['cNome','cSubcat','cForn','cLoc'].forEach(id => document.getElementById(id).value = '');
-    ['cQtd','cMin','cCusto'].forEach(id => document.getElementById(id).value = '0');
+    ['cQtd','cMin','cCusto','cVenda'].forEach(id => document.getElementById(id).value = '0');
     document.getElementById('formNovo').classList.remove('open');
     await load();
   } catch { toast('Erro ao cadastrar.','err'); }
