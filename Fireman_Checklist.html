@@ -122,17 +122,116 @@ body{
 .campo input::placeholder{color:var(--text-3)}
 
 /* ── TURNO TABS ── */
-.turno-tabs{display:flex;gap:6px;padding:14px 14px 0}
+.turno-tabs{display:flex;gap:6px;padding:14px 14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.turno-tabs::-webkit-scrollbar{display:none}
 .turno-tab{
-  flex:1;padding:13px 6px;border:1px solid var(--border-mid);background:var(--surface);
-  color:var(--text-2);font-family:var(--font-d);font-size:15px;font-weight:800;
-  letter-spacing:2px;text-transform:uppercase;text-align:center;cursor:pointer;
-  border-radius:3px;transition:all .15s;user-select:none;position:relative;
+  flex:0 0 auto;min-width:104px;padding:13px 10px;border:1px solid var(--border-mid);background:var(--surface);
+  color:var(--text-2);font-family:var(--font-d);font-size:14px;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;text-align:center;cursor:pointer;
+  border-radius:3px;transition:all .15s;user-select:none;position:relative;white-space:nowrap;
 }
 .turno-tab.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 2px 14px rgba(212,28,28,.35)}
 .turno-tab .tcount{
   display:block;font-family:var(--font-m);font-size:9px;font-weight:500;
   letter-spacing:1px;margin-top:3px;opacity:.75;
+}
+
+/* ── MODE TABS (Tarefas / Quadro) ── */
+.mode-tabs{display:flex;gap:6px;padding:0 14px 0}
+.mode-tab{
+  flex:1;padding:11px 6px;border:1px solid var(--border-mid);background:var(--surface);
+  color:var(--text-2);font-family:var(--font-d);font-size:13px;font-weight:800;
+  letter-spacing:1.5px;text-transform:uppercase;text-align:center;cursor:pointer;
+  border-radius:3px;transition:all .15s;
+}
+.mode-tab.active{background:var(--gold);border-color:var(--gold);color:#1a1100}
+
+/* ── SCREENS ── */
+.screen{display:none}
+.screen.active{display:block}
+
+/* ── QUADRO: NAVEGAÇÃO DE MÊS ── */
+.quadro-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 14px 0;
+}
+.quadro-nav-btn{
+  width:40px;height:40px;background:var(--surface2);border:1px solid var(--border-mid);
+  border-radius:3px;color:var(--gold);font-family:var(--font-d);font-size:20px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.quadro-mes{
+  font-family:var(--font-d);font-weight:800;font-size:17px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text);
+}
+
+/* ── QUADRO: CALENDÁRIO ── */
+.quadro-weekdays{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:14px 14px 0;
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text-3);text-align:center;
+}
+.quadro-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 14px 0;
+}
+.quadro-day{
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--surface);border:1px solid var(--border);border-radius:3px;
+  font-family:var(--font-d);font-weight:800;font-size:14px;color:var(--text-2);
+  cursor:pointer;position:relative;transition:all .15s;
+}
+.quadro-day.empty-cell{background:transparent;border:none;cursor:default}
+.quadro-day.today{border-color:var(--gold);color:var(--gold)}
+.quadro-day.future{color:var(--text-3);cursor:default;opacity:.4}
+.quadro-day.full{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:var(--ember-ok)}
+.quadro-day.partial{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:var(--ember-warn)}
+.quadro-day.selected{box-shadow:0 0 0 2px var(--gold) inset}
+.quadro-day .qd-dot{
+  width:6px;height:6px;border-radius:50%;margin-top:2px;background:var(--text-3);
+}
+.quadro-day.full .qd-dot{background:var(--ember-ok)}
+.quadro-day.partial .qd-dot{background:var(--ember-warn)}
+
+/* ── QUADRO: DETALHE DO DIA ── */
+.quadro-detail{padding:14px 14px 0}
+.qd-card{
+  background:var(--surface);background-image:var(--metal);
+  border:1px solid var(--border-mid);border-radius:4px;padding:14px;margin-bottom:8px;
+}
+.qd-card-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--font-d);font-weight:800;font-size:13px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text);margin-bottom:8px;
+}
+.qd-card-title .qd-prog{
+  font-family:var(--font-m);font-size:10px;color:var(--gold);letter-spacing:1px;
+}
+.qd-task{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  font-family:var(--font-b);font-size:13px;padding:5px 0;
+  border-top:1px solid var(--border);color:var(--text-2);
+}
+.qd-task:first-of-type{border-top:none}
+.qd-task.done{color:var(--text)}
+.qd-task .qd-who{
+  font-family:var(--font-m);font-size:9.5px;color:var(--ember-ok);
+  white-space:nowrap;text-align:right;flex-shrink:0;
+}
+
+/* ── PERÍODO CARDS (Semanal/Mensal) ── */
+.periodo-cards{padding:14px 14px 0}
+.periodo-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--font-d);font-weight:800;font-size:14px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text);margin-bottom:6px;
+}
+.periodo-title small{
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:1px;
+  color:var(--text-3);text-transform:uppercase;
+}
+.periodo-prog{
+  font-family:var(--font-m);font-size:10px;color:var(--gold);letter-spacing:1px;
+  margin-bottom:8px;
 }
 
 /* ── PROGRESS ── */
@@ -289,25 +388,45 @@ body{
     </div>
   </div>
 
-  <div class="turno-tabs">
-    <div class="turno-tab active" id="tab-abertura" onclick="setTurno('abertura')">
-      Abertura
-      <span class="tcount" id="cnt-abertura">—</span>
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="mode-tarefas" onclick="setMode('tarefas')">📋 Tarefas</button>
+    <button class="mode-tab" id="mode-quadro" onclick="setMode('quadro')">📊 Quadro</button>
+  </div>
+
+  <!-- ── TELA: TAREFAS ── -->
+  <div id="screen-tarefas" class="screen active">
+
+    <div class="turno-tabs" id="turnoTabs"></div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill partial" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-txt" id="progressTxt">CARREGANDO…</div>
     </div>
-    <div class="turno-tab" id="tab-fechamento" onclick="setTurno('fechamento')">
-      Fechamento
-      <span class="tcount" id="cnt-fechamento">—</span>
+
+    <div class="items-wrap" id="lista">
+      <div class="loading"><div class="spin"></div>Carregando…</div>
     </div>
   </div>
 
-  <div class="progress-wrap">
-    <div class="progress-bar"><div class="progress-fill partial" id="progressFill" style="width:0%"></div></div>
-    <div class="progress-txt" id="progressTxt">CARREGANDO…</div>
+  <!-- ── TELA: QUADRO ── -->
+  <div id="screen-quadro" class="screen">
+
+    <div class="quadro-nav">
+      <div class="quadro-nav-btn" onclick="mudarMes(-1)">‹</div>
+      <div class="quadro-mes" id="quadroMes">—</div>
+      <div class="quadro-nav-btn" onclick="mudarMes(1)">›</div>
+    </div>
+
+    <div class="quadro-weekdays">
+      <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+    </div>
+    <div class="quadro-grid" id="quadroGrid"></div>
+
+    <div class="quadro-detail" id="quadroDetail"></div>
+
+    <div class="periodo-cards" id="periodoCards"></div>
   </div>
 
-  <div class="items-wrap" id="lista">
-    <div class="loading"><div class="spin"></div>Carregando…</div>
-  </div>
 </main>
 
 <!-- ══ BOTTOM NAV ══ -->
@@ -347,6 +466,33 @@ let turnoAtivo = 'abertura';
 const hoje = new Date();
 const hojeISO = hoje.toISOString().slice(0,10);
 
+const TURNOS = [
+  {key:'abertura',        label:'Abertura'},
+  {key:'fechamento',       label:'Fechamento'},
+  {key:'limpeza_diaria',   label:'Limp. Diária'},
+  {key:'limpeza_semanal',  label:'Limp. Semanal'},
+  {key:'limpeza_mensal',   label:'Limp. Mensal'},
+];
+const DAILY_TURNOS = ['abertura','fechamento','limpeza_diaria'];
+const MESES = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+
+/* ── HELPERS DE DATA ── */
+function toISO(d) { return d.toISOString().slice(0,10); }
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate()+n); return r; }
+function periodKey(turno) {
+  if (turno === 'limpeza_semanal') return toISO(getMonday(hoje));
+  if (turno === 'limpeza_mensal')  return toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+  return hojeISO;
+}
+
 /* ── RELÓGIO ── */
 function tick() {
   const t = new Date();
@@ -378,16 +524,27 @@ function toast(msg, tipo) {
   setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+/* ── MODO (TAREFAS / QUADRO) ── */
+function setMode(m) {
+  document.getElementById('mode-tarefas').classList.toggle('active', m === 'tarefas');
+  document.getElementById('mode-quadro').classList.toggle('active', m === 'quadro');
+  document.getElementById('screen-tarefas').classList.toggle('active', m === 'tarefas');
+  document.getElementById('screen-quadro').classList.toggle('active', m === 'quadro');
+  if (m === 'quadro' && !registrosQuadro.length) loadQuadroMes();
+}
+
 /* ── CARREGAR ── */
 async function load() {
   try {
+    const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
     const [rI, rR] = await Promise.all([
       req('checklist_itens?ativo=eq.true&order=turno,ordem'),
-      req(`checklist_registros?data=eq.${hojeISO}`)
+      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
     ]);
     if (!rI.ok || !rR.ok) throw 0;
     itens = await rI.json();
     registros = await rR.json();
+    renderTabs();
     render();
   } catch {
     document.getElementById('lista').innerHTML =
@@ -395,39 +552,49 @@ async function load() {
   }
 }
 
+function renderTabs() {
+  document.getElementById('turnoTabs').innerHTML = TURNOS.map(t => `
+    <div class="turno-tab ${t.key === turnoAtivo ? 'active' : ''}" id="tab-${t.key}" onclick="setTurno('${t.key}')">
+      ${t.label}
+      <span class="tcount" id="cnt-${t.key}">—</span>
+    </div>`).join('');
+}
+
 function setTurno(t) {
   turnoAtivo = t;
-  document.getElementById('tab-abertura').classList.toggle('active', t === 'abertura');
-  document.getElementById('tab-fechamento').classList.toggle('active', t === 'fechamento');
+  document.querySelectorAll('.turno-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
   render();
 }
 
-function getRegistro(itemId) {
-  return registros.find(r => r.item_id === itemId);
+function getRegistro(itemId, turno) {
+  const key = periodKey(turno);
+  return registros.find(r => r.item_id === itemId && r.data === key);
 }
 
 function render() {
-  ['abertura','fechamento'].forEach(t => {
-    const its = itens.filter(i => i.turno === t);
+  TURNOS.forEach(t => {
+    const its = itens.filter(i => i.turno === t.key);
     const done = its.filter(i => {
-      const r = getRegistro(i.id);
+      const r = getRegistro(i.id, t.key);
       return r && r.concluido;
     }).length;
-    document.getElementById('cnt-' + t).textContent = `${done}/${its.length}`;
+    const el = document.getElementById('cnt-' + t.key);
+    if (el) el.textContent = `${done}/${its.length}`;
   });
 
   const lista = itens.filter(i => i.turno === turnoAtivo);
   const wrap = document.getElementById('lista');
 
   if (!lista.length) {
-    wrap.innerHTML = '<div class="vazio">Nenhuma tarefa cadastrada<br>para este turno.</div>' + `
+    wrap.innerHTML = '<div class="vazio">Nenhuma tarefa cadastrada<br>para esta lista.</div>' + `
     <div class="add-task">
       <input type="text" id="novaTarefaInput" placeholder="Nova tarefa…" onkeydown="if(event.key==='Enter')addTarefa()">
       <button onclick="addTarefa()">＋</button>
     </div>`;
   } else {
     wrap.innerHTML = lista.map(it => {
-      const r = getRegistro(it.id);
+      const r = getRegistro(it.id, turnoAtivo);
       const done = r && r.concluido;
       let meta = '';
       if (done && r.responsavel) {
@@ -453,10 +620,10 @@ function render() {
     </div>`;
   }
 
-  // progresso do turno ativo
+  // progresso da lista ativa
   const its = itens.filter(i => i.turno === turnoAtivo);
   const done = its.filter(i => {
-    const r = getRegistro(i.id);
+    const r = getRegistro(i.id, turnoAtivo);
     return r && r.concluido;
   }).length;
   const pct = its.length ? Math.round(done / its.length * 100) : 0;
@@ -466,7 +633,7 @@ function render() {
   if (pct === 100 && its.length) {
     fill.classList.remove('partial');
     txt.classList.add('done');
-    txt.textContent = `✓ TURNO CONCLUÍDO — ${done}/${its.length}`;
+    txt.textContent = `✓ CONCLUÍDO — ${done}/${its.length}`;
   } else {
     fill.classList.add('partial');
     txt.classList.remove('done');
@@ -481,7 +648,9 @@ async function toggle(itemId, isDone) {
     inputResp.focus();
     return;
   }
-  const existente = getRegistro(itemId);
+  const item = itens.find(i => i.id === itemId);
+  const key = periodKey(item.turno);
+  const existente = getRegistro(itemId, item.turno);
   try {
     if (existente) {
       const r = await req(`checklist_registros?id=eq.${existente.id}`, {
@@ -498,7 +667,7 @@ async function toggle(itemId, isDone) {
       const r = await req('checklist_registros', {
         method: 'POST',
         body: JSON.stringify({
-          item_id: itemId, data: hojeISO,
+          item_id: itemId, data: key,
           concluido: true, responsavel: nome, concluido_em: new Date().toISOString()
         })
       });
@@ -524,7 +693,8 @@ async function addTarefa() {
     if (!r.ok) throw 0;
     const [novo] = await r.json();
     itens.push(novo);
-    render();
+    renderTabs();
+    setTurno(turnoAtivo);
     document.getElementById('novaTarefaInput').focus();
     toast('✓ Tarefa adicionada!');
   } catch { toast('Erro ao adicionar.', 'err'); }
@@ -538,9 +708,155 @@ async function delTarefa(id) {
     if (!r.ok) throw 0;
     itens = itens.filter(i => i.id !== id);
     registros = registros.filter(reg => reg.item_id !== id);
-    render();
+    renderTabs();
+    setTurno(turnoAtivo);
     toast('Tarefa removida.');
   } catch { toast('Erro ao remover.', 'err'); }
+}
+
+/* ══════════════ QUADRO ══════════════ */
+let mesAtual = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+let registrosQuadro = [];
+let diaSelecionado = null;
+
+async function loadQuadroMes() {
+  const start = toISO(getMonday(mesAtual));
+  const lastDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
+  const end = toISO(lastDay);
+  try {
+    const r = await req(`checklist_registros?data=gte.${start}&data=lte.${end}`);
+    if (!r.ok) throw 0;
+    registrosQuadro = await r.json();
+  } catch { registrosQuadro = []; }
+  renderQuadro();
+}
+
+function mudarMes(delta) {
+  mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+delta, 1);
+  diaSelecionado = null;
+  loadQuadroMes();
+}
+
+function diaStatus(dateISO, regs) {
+  let done = 0, total = 0;
+  DAILY_TURNOS.forEach(t => {
+    const its = itens.filter(i => i.turno === t);
+    total += its.length;
+    its.forEach(i => {
+      if (regs.find(r => r.item_id === i.id && r.data === dateISO && r.concluido)) done++;
+    });
+  });
+  return {done, total};
+}
+
+function renderQuadro() {
+  document.getElementById('quadroMes').textContent = `${MESES[mesAtual.getMonth()]} ${mesAtual.getFullYear()}`;
+
+  const firstDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1);
+  const lastDay  = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = lastDay.getDate();
+
+  let html = '';
+  for (let i=0; i<startOffset; i++) html += '<div class="quadro-day empty-cell"></div>';
+
+  for (let d=1; d<=daysInMonth; d++) {
+    const date = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), d);
+    const dateISO = toISO(date);
+    let cls = '';
+    if (dateISO === hojeISO) cls += ' today';
+    const isFuture = dateISO > hojeISO;
+    if (isFuture) cls += ' future';
+    if (dateISO === diaSelecionado) cls += ' selected';
+
+    if (!isFuture) {
+      const {done, total} = diaStatus(dateISO, registrosQuadro);
+      if (total > 0) {
+        if (done === total) cls += ' full';
+        else if (done > 0) cls += ' partial';
+      }
+    }
+    html += `<div class="quadro-day${cls}" onclick="${isFuture ? '' : `selecionarDia('${dateISO}')`}">${d}<div class="qd-dot"></div></div>`;
+  }
+  document.getElementById('quadroGrid').innerHTML = html;
+
+  if (diaSelecionado) renderDetalheDia(diaSelecionado);
+  else document.getElementById('quadroDetail').innerHTML = '';
+
+  renderPeriodoCards();
+}
+
+function selecionarDia(dateISO) {
+  diaSelecionado = (diaSelecionado === dateISO) ? null : dateISO;
+  renderQuadro();
+}
+
+function renderDetalheDia(dateISO) {
+  const d = new Date(dateISO + 'T00:00:00');
+  const dias = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const titulo = `${dias[d.getDay()]}, ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+
+  let html = `<div class="qd-card-title" style="margin-bottom:-2px">${titulo}</div>`;
+  let temAlgo = false;
+
+  DAILY_TURNOS.forEach(t => {
+    const label = TURNOS.find(x => x.key === t).label;
+    const its = itens.filter(i => i.turno === t);
+    if (!its.length) return;
+    temAlgo = true;
+    const done = its.filter(i => registrosQuadro.find(r => r.item_id===i.id && r.data===dateISO && r.concluido)).length;
+    html += `<div class="qd-card">
+      <div class="qd-card-title">${label} <span class="qd-prog">${done}/${its.length}</span></div>
+      ${its.map(i => {
+        const r = registrosQuadro.find(rg => rg.item_id===i.id && rg.data===dateISO && rg.concluido);
+        const hora = r && r.concluido_em ? new Date(r.concluido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  document.getElementById('quadroDetail').innerHTML = temAlgo ? html : '';
+}
+
+function renderPeriodoCards() {
+  const semanalKey = periodKey('limpeza_semanal');
+  const mensalKey  = periodKey('limpeza_mensal');
+
+  const monday = getMonday(hoje);
+  const sunday = addDays(monday, 6);
+  const rangeSemanal = `Semana ${monday.getDate().toString().padStart(2,'0')}/${(monday.getMonth()+1).toString().padStart(2,'0')} a ${sunday.getDate().toString().padStart(2,'0')}/${(sunday.getMonth()+1).toString().padStart(2,'0')}`;
+  const rangeMensal = MESES[hoje.getMonth()] + ' ' + hoje.getFullYear();
+
+  function cardHTML(turno, key, rangeLabel) {
+    const label = TURNOS.find(x => x.key === turno).label;
+    const its = itens.filter(i => i.turno === turno);
+    if (!its.length) {
+      return `<div class="qd-card">
+        <div class="qd-card-title">${label} <small>${rangeLabel}</small></div>
+        <div class="vazio" style="padding:14px 0">Nenhuma tarefa cadastrada.</div>
+      </div>`;
+    }
+    const done = its.filter(i => registros.find(r => r.item_id===i.id && r.data===key && r.concluido)).length;
+    return `<div class="qd-card">
+      <div class="qd-card-title">${label} <span class="qd-prog">${done}/${its.length}</span></div>
+      <div class="periodo-prog">${rangeLabel}</div>
+      ${its.map(i => {
+        const r = registros.find(rg => rg.item_id===i.id && rg.data===key && rg.concluido);
+        const data = r && r.concluido_em ? new Date(r.concluido_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${data?' · '+data:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  document.getElementById('periodoCards').innerHTML =
+    cardHTML('limpeza_semanal', semanalKey, rangeSemanal) +
+    cardHTML('limpeza_mensal', mensalKey, rangeMensal);
 }
 
 load();
