@@ -351,6 +351,43 @@ body{
   font-size:15px;padding:4px 2px;cursor:pointer;transition:color .15s;margin-top:1px;
 }
 .chk-del:hover{color:var(--red)}
+
+/* ── REORDENAR TASK ── */
+.chk-handle{
+  flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--text-2);font-size:15px;cursor:pointer;transition:all .15s;margin-top:1px;
+}
+.chk-handle:hover{color:var(--gold);border-color:rgba(200,144,42,.4)}
+.chk-row.selected{border:1px solid var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.chk-row.selected .chk-handle{background:var(--gold);border-color:var(--gold);color:#1a1100}
+
+/* ── BARRA DE REORDENAÇÃO ── */
+.reorder-bar{
+  display:none;align-items:center;gap:8px;
+  background:rgba(200,144,42,.1);border:1px solid rgba(200,144,42,.4);
+  border-radius:3px;padding:10px 12px;margin-top:8px;
+}
+.reorder-bar.show{display:flex}
+.reorder-bar-info{
+  flex:1;min-width:0;font-family:var(--font-b);font-weight:700;font-size:13px;
+  color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.reorder-bar-info small{
+  display:block;font-family:var(--font-m);font-size:8.5px;font-weight:500;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:2px;
+}
+.reorder-btn{
+  flex-shrink:0;width:48px;height:40px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface3);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--gold);font-size:18px;font-weight:800;cursor:pointer;transition:all .15s;
+}
+.reorder-btn:active{background:var(--gold);color:#1a1100}
+.reorder-btn.disabled{opacity:.25;pointer-events:none}
+.reorder-done{
+  flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  background:none;border:none;color:var(--text-3);font-size:18px;cursor:pointer;
+}
 </style>
 </head>
 <body>
@@ -463,6 +500,7 @@ const req = (path, opts = {}) => fetch(`${URL_BASE}/rest/v1/${path}`, {
 let itens = [];
 let registros = [];
 let turnoAtivo = 'abertura';
+let selecionada = null;
 const hoje = new Date();
 const hojeISO = hoje.toISOString().slice(0,10);
 
@@ -562,6 +600,7 @@ function renderTabs() {
 
 function setTurno(t) {
   turnoAtivo = t;
+  selecionada = null;
   document.querySelectorAll('.turno-tab').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + t).classList.add('active');
   render();
@@ -583,7 +622,7 @@ function render() {
     if (el) el.textContent = `${done}/${its.length}`;
   });
 
-  const lista = itens.filter(i => i.turno === turnoAtivo);
+  const lista = itens.filter(i => i.turno === turnoAtivo).sort((a,b) => (a.ordem||0) - (b.ordem||0));
   const wrap = document.getElementById('lista');
 
   if (!lista.length) {
@@ -593,7 +632,7 @@ function render() {
       <button onclick="addTarefa()">＋</button>
     </div>`;
   } else {
-    wrap.innerHTML = lista.map(it => {
+    wrap.innerHTML = lista.map((it, idx) => {
       const r = getRegistro(it.id, turnoAtivo);
       const done = r && r.concluido;
       let meta = '';
@@ -604,12 +643,13 @@ function render() {
         meta = `<div class="chk-meta">✓ ${r.responsavel}${hora ? ' · ' + hora : ''}</div>`;
       }
       return `
-      <div class="chk-row ${done ? 'done' : ''}" onclick="toggle('${it.id}', ${done})">
+      <div class="chk-row ${done ? 'done' : ''} ${selecionada===it.id ? 'selected' : ''}" onclick="toggle('${it.id}', ${done})">
         <div class="chk-box">✓</div>
         <div class="chk-info">
           <div class="chk-tarefa">${it.tarefa}</div>
           ${meta}
         </div>
+        <div class="chk-handle" onclick="event.stopPropagation(); selecionarParaMover('${it.id}')">⠿</div>
         <button class="chk-del" onclick="event.stopPropagation(); delTarefa('${it.id}')" title="Remover">✕</button>
       </div>`;
     }).join('');
@@ -617,6 +657,15 @@ function render() {
     <div class="add-task">
       <input type="text" id="novaTarefaInput" placeholder="Nova tarefa…" onkeydown="if(event.key==='Enter')addTarefa()">
       <button onclick="addTarefa()">＋</button>
+    </div>
+    <div class="reorder-bar ${selecionada ? 'show' : ''}" id="reorderBar">
+      <div class="reorder-bar-info">
+        <small>Reposicionar</small>
+        ${selecionada ? (lista.find(i=>i.id===selecionada)?.tarefa || '') : ''}
+      </div>
+      <div class="reorder-btn ${(!selecionada || lista.findIndex(i=>i.id===selecionada)===0) ? 'disabled' : ''}" onclick="moverItem(selecionada, -1)">▲</div>
+      <div class="reorder-btn ${(!selecionada || lista.findIndex(i=>i.id===selecionada)===lista.length-1) ? 'disabled' : ''}" onclick="moverItem(selecionada, 1)">▼</div>
+      <div class="reorder-done" onclick="selecionarParaMover(null)">✕</div>
     </div>`;
   }
 
@@ -693,11 +742,18 @@ async function addTarefa() {
     if (!r.ok) throw 0;
     const [novo] = await r.json();
     itens.push(novo);
+    selecionada = novo.id;
     renderTabs();
-    setTurno(turnoAtivo);
+    document.getElementById('tab-' + turnoAtivo).classList.add('active');
+    render();
     document.getElementById('novaTarefaInput').focus();
-    toast('✓ Tarefa adicionada!');
+    toast('✓ Tarefa adicionada! Use ▲▼ para posicionar.');
   } catch { toast('Erro ao adicionar.', 'err'); }
+}
+
+function selecionarParaMover(id) {
+  selecionada = (selecionada === id) ? null : id;
+  render();
 }
 
 async function delTarefa(id) {
@@ -708,10 +764,36 @@ async function delTarefa(id) {
     if (!r.ok) throw 0;
     itens = itens.filter(i => i.id !== id);
     registros = registros.filter(reg => reg.item_id !== id);
+    if (selecionada === id) selecionada = null;
     renderTabs();
     setTurno(turnoAtivo);
     toast('Tarefa removida.');
   } catch { toast('Erro ao remover.', 'err'); }
+}
+
+async function moverItem(id, dir) {
+  if (!id) return;
+  const lista = itens.filter(i => i.turno === turnoAtivo).sort((a,b) => (a.ordem||0) - (b.ordem||0));
+  const idx = lista.findIndex(i => i.id === id);
+  const novoIdx = idx + dir;
+  if (novoIdx < 0 || novoIdx >= lista.length) return;
+
+  // troca de posição na lista
+  [lista[idx], lista[novoIdx]] = [lista[novoIdx], lista[idx]];
+
+  // renumera tudo em sequência (1,2,3...) e atualiza local
+  lista.forEach((item, i) => { item.ordem = i + 1; });
+  render();
+
+  try {
+    const results = await Promise.all(lista.map(item =>
+      req(`checklist_itens?id=eq.${item.id}`, { method:'PATCH', body: JSON.stringify({ ordem: item.ordem }) })
+    ));
+    if (results.some(r => !r.ok)) throw 0;
+  } catch {
+    toast('Erro ao salvar nova ordem.', 'err');
+    load();
+  }
 }
 
 /* ══════════════ QUADRO ══════════════ */
