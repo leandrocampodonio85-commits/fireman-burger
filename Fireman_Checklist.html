@@ -186,11 +186,14 @@ body{
 .quadro-day.full{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:var(--ember-ok)}
 .quadro-day.partial{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:var(--ember-warn)}
 .quadro-day.selected{box-shadow:0 0 0 2px var(--gold) inset}
+.quadro-day .qd-dots{display:flex;gap:3px;margin-top:2px}
 .quadro-day .qd-dot{
-  width:6px;height:6px;border-radius:50%;margin-top:2px;background:var(--text-3);
+  width:6px;height:6px;border-radius:50%;background:var(--text-3);
 }
-.quadro-day.full .qd-dot{background:var(--ember-ok)}
-.quadro-day.partial .qd-dot{background:var(--ember-warn)}
+.quadro-day.full .qd-dot.op{background:var(--ember-ok)}
+.quadro-day.partial .qd-dot.op{background:var(--ember-warn)}
+.qd-dot.temp.full{background:#63B3ED}
+.qd-dot.temp.partial{background:#3a6f99}
 
 /* ── QUADRO: DETALHE DO DIA ── */
 .quadro-detail{padding:14px 14px 0}
@@ -388,6 +391,44 @@ body{
   flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
   background:none;border:none;color:var(--text-3);font-size:18px;cursor:pointer;
 }
+
+/* ── TEMPERATURAS ── */
+.temp-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);background-image:var(--metal);
+  border:1px solid var(--border);border-radius:3px;padding:12px;
+}
+.temp-row.done{border-left:3px solid var(--ember-ok);background:rgba(34,197,94,.04)}
+.temp-info{flex:1;min-width:0}
+.temp-nome{
+  font-family:var(--font-b);font-weight:700;font-size:14px;color:var(--text);
+  line-height:1.3;
+}
+.temp-meta{
+  font-family:var(--font-m);font-size:9.5px;color:var(--ember-ok);margin-top:3px;
+  letter-spacing:.5px;
+}
+.temp-stepper{display:flex;align-items:stretch;gap:4px;flex-shrink:0}
+.temp-btn{
+  width:34px;height:34px;flex-shrink:0;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--gold);font-family:var(--font-d);font-weight:800;font-size:18px;
+  display:flex;align-items:center;justify-content:center;line-height:1;
+  user-select:none;cursor:pointer;
+}
+.temp-btn:active{background:var(--red);border-color:var(--red);color:#fff}
+.temp-input{
+  width:54px;text-align:center;font-family:var(--font-d);font-weight:800;font-size:17px;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;color:var(--text);
+  -moz-appearance:textfield;
+}
+.temp-input::-webkit-outer-spin-button,.temp-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.temp-save{
+  flex-shrink:0;width:40px;height:34px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface3);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--ember-ok);font-size:16px;font-weight:800;cursor:pointer;
+}
+.temp-save:active{background:var(--ember-ok);color:#0D0D0D}
 </style>
 </head>
 <body>
@@ -501,6 +542,8 @@ let itens = [];
 let registros = [];
 let turnoAtivo = 'abertura';
 let selecionada = null;
+let freezers = [];
+let tempRegistros = [];
 const hoje = new Date();
 const hojeISO = hoje.toISOString().slice(0,10);
 
@@ -511,6 +554,7 @@ const TURNOS = [
   {key:'limpeza_semanal',  label:'Limp. Semanal'},
   {key:'limpeza_mensal',   label:'Limp. Mensal'},
 ];
+const EXTRA_TABS = [{key:'temperaturas', label:'🌡️ Temperaturas'}];
 const DAILY_TURNOS = ['abertura','fechamento','limpeza_diaria'];
 const MESES = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
 
@@ -575,13 +619,17 @@ function setMode(m) {
 async function load() {
   try {
     const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
-    const [rI, rR] = await Promise.all([
+    const [rI, rR, rF, rT] = await Promise.all([
       req('checklist_itens?ativo=eq.true&order=turno,ordem'),
-      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
+      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`),
+      req('freezers?ativo=eq.true&order=ordem'),
+      req(`temperaturas_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
     ]);
-    if (!rI.ok || !rR.ok) throw 0;
+    if (!rI.ok || !rR.ok || !rF.ok || !rT.ok) throw 0;
     itens = await rI.json();
     registros = await rR.json();
+    freezers = await rF.json();
+    tempRegistros = await rT.json();
     renderTabs();
     render();
   } catch {
@@ -591,7 +639,13 @@ async function load() {
 }
 
 function renderTabs() {
-  document.getElementById('turnoTabs').innerHTML = TURNOS.map(t => `
+  document.getElementById('turnoTabs').innerHTML =
+    TURNOS.map(t => `
+    <div class="turno-tab ${t.key === turnoAtivo ? 'active' : ''}" id="tab-${t.key}" onclick="setTurno('${t.key}')">
+      ${t.label}
+      <span class="tcount" id="cnt-${t.key}">—</span>
+    </div>`).join('') +
+    EXTRA_TABS.map(t => `
     <div class="turno-tab ${t.key === turnoAtivo ? 'active' : ''}" id="tab-${t.key}" onclick="setTurno('${t.key}')">
       ${t.label}
       <span class="tcount" id="cnt-${t.key}">—</span>
@@ -621,6 +675,16 @@ function render() {
     const el = document.getElementById('cnt-' + t.key);
     if (el) el.textContent = `${done}/${its.length}`;
   });
+
+  const cntTemp = document.getElementById('cnt-temperaturas');
+  if (cntTemp) cntTemp.textContent = `${tempRegistros.length}/${freezers.length}`;
+
+  if (turnoAtivo === 'temperaturas') {
+    document.querySelector('.progress-wrap').style.display = 'none';
+    renderTemperaturas();
+    return;
+  }
+  document.querySelector('.progress-wrap').style.display = '';
 
   const lista = itens.filter(i => i.turno === turnoAtivo).sort((a,b) => (a.ordem||0) - (b.ordem||0));
   const wrap = document.getElementById('lista');
@@ -799,6 +863,7 @@ async function moverItem(id, dir) {
 /* ══════════════ QUADRO ══════════════ */
 let mesAtual = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
 let registrosQuadro = [];
+let tempRegistrosQuadro = [];
 let diaSelecionado = null;
 
 async function loadQuadroMes() {
@@ -806,10 +871,14 @@ async function loadQuadroMes() {
   const lastDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
   const end = toISO(lastDay);
   try {
-    const r = await req(`checklist_registros?data=gte.${start}&data=lte.${end}`);
-    if (!r.ok) throw 0;
+    const [r, rT] = await Promise.all([
+      req(`checklist_registros?data=gte.${start}&data=lte.${end}`),
+      req(`temperaturas_registros?data=gte.${start}&data=lte.${end}`)
+    ]);
+    if (!r.ok || !rT.ok) throw 0;
     registrosQuadro = await r.json();
-  } catch { registrosQuadro = []; }
+    tempRegistrosQuadro = await rT.json();
+  } catch { registrosQuadro = []; tempRegistrosQuadro = []; }
   renderQuadro();
 }
 
@@ -828,6 +897,12 @@ function diaStatus(dateISO, regs) {
       if (regs.find(r => r.item_id === i.id && r.data === dateISO && r.concluido)) done++;
     });
   });
+  return {done, total};
+}
+
+function tempDiaStatus(dateISO, regs) {
+  const total = freezers.length;
+  const done = freezers.filter(f => regs.find(r => r.freezer_id === f.id && r.data === dateISO)).length;
   return {done, total};
 }
 
@@ -858,7 +933,14 @@ function renderQuadro() {
         else if (done > 0) cls += ' partial';
       }
     }
-    html += `<div class="quadro-day${cls}" onclick="${isFuture ? '' : `selecionarDia('${dateISO}')`}">${d}<div class="qd-dot"></div></div>`;
+    let tempCls = '';
+    if (!isFuture && freezers.length) {
+      const {done, total} = tempDiaStatus(dateISO, tempRegistrosQuadro);
+      if (done === total) tempCls = 'full';
+      else if (done > 0) tempCls = 'partial';
+    }
+    const dots = `<div class="qd-dots"><div class="qd-dot op"></div>${freezers.length ? `<div class="qd-dot temp ${tempCls}"></div>` : ''}</div>`;
+    html += `<div class="quadro-day${cls}" onclick="${isFuture ? '' : `selecionarDia('${dateISO}')`}">${d}${dots}</div>`;
   }
   document.getElementById('quadroGrid').innerHTML = html;
 
@@ -900,6 +982,22 @@ function renderDetalheDia(dateISO) {
     </div>`;
   });
 
+  if (freezers.length) {
+    temAlgo = true;
+    const done = freezers.filter(f => tempRegistrosQuadro.find(r => r.freezer_id===f.id && r.data===dateISO)).length;
+    html += `<div class="qd-card">
+      <div class="qd-card-title">🌡️ Temperaturas <span class="qd-prog">${done}/${freezers.length}</span></div>
+      ${freezers.map(f => {
+        const r = tempRegistrosQuadro.find(rg => rg.freezer_id===f.id && rg.data===dateISO);
+        const hora = r && r.registrado_em ? new Date(r.registrado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r ? `✓ ${f.nome} — ${r.temperatura}°C` : `☐ ${f.nome}`}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
   document.getElementById('quadroDetail').innerHTML = temAlgo ? html : '';
 }
 
@@ -936,9 +1034,156 @@ function renderPeriodoCards() {
     </div>`;
   }
 
+  function tempComplianceHTML(startISO, totalDias, label) {
+    if (!freezers.length) {
+      return `<div class="qd-card">
+        <div class="qd-card-title">🌡️ Temperaturas <small>${label}</small></div>
+        <div class="vazio" style="padding:14px 0">Nenhum equipamento cadastrado.</div>
+      </div>`;
+    }
+    return `<div class="qd-card">
+      <div class="qd-card-title">🌡️ Temperaturas</div>
+      <div class="periodo-prog">${label}</div>
+      ${freezers.map(f => {
+        const dias = new Set(tempRegistros.filter(r => r.freezer_id===f.id && r.data >= startISO).map(r => r.data));
+        const ok = dias.size >= totalDias;
+        return `<div class="qd-task ${ok?'done':''}">
+          <span>${ok?'✓ ':'☐ '}${f.nome}</span>
+          <span class="qd-who">${dias.size}/${totalDias} dias</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  const diasSemana = Math.floor((hoje - monday) / 86400000) + 1;
+  const diasMes = hoje.getDate();
+
   document.getElementById('periodoCards').innerHTML =
     cardHTML('limpeza_semanal', semanalKey, rangeSemanal) +
-    cardHTML('limpeza_mensal', mensalKey, rangeMensal);
+    cardHTML('limpeza_mensal', mensalKey, rangeMensal) +
+    tempComplianceHTML(toISO(monday), diasSemana, rangeSemanal) +
+    tempComplianceHTML(toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), diasMes, rangeMensal);
+}
+
+/* ══════════════ TEMPERATURAS ══════════════ */
+function getTempRegistro(freezerId) {
+  return tempRegistros.find(r => r.freezer_id === freezerId && r.data === hojeISO);
+}
+
+function renderTemperaturas() {
+  const wrap = document.getElementById('lista');
+  const addRow = `
+    <div class="add-task">
+      <input type="text" id="novoFreezerInput" placeholder="Novo equipamento…" onkeydown="if(event.key==='Enter')addFreezer()">
+      <button onclick="addFreezer()">＋</button>
+    </div>`;
+
+  if (!freezers.length) {
+    wrap.innerHTML = '<div class="vazio">Nenhum equipamento cadastrado.</div>' + addRow;
+    return;
+  }
+
+  wrap.innerHTML = freezers.map(f => {
+    const r = getTempRegistro(f.id);
+    const valorAtual = r ? r.temperatura : -18;
+    let meta = '';
+    if (r) {
+      const hora = r.registrado_em
+        ? new Date(r.registrado_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+        : '';
+      meta = `<div class="temp-meta">✓ ${r.responsavel || ''}${hora ? ' · ' + hora : ''}</div>`;
+    }
+    return `
+    <div class="temp-row ${r ? 'done' : ''}">
+      <div class="temp-info">
+        <div class="temp-nome">${f.nome}</div>
+        ${meta}
+      </div>
+      <div class="temp-stepper">
+        <div class="temp-btn" onclick="stepTemp('${f.id}', -1)">−</div>
+        <input type="number" class="temp-input" id="temp-${f.id}" value="${valorAtual}" step="1">
+        <div class="temp-btn" onclick="stepTemp('${f.id}', 1)">+</div>
+      </div>
+      <div class="temp-save" onclick="salvarTemp('${f.id}')" title="Registrar">✓</div>
+      <button class="chk-del" onclick="delFreezer('${f.id}')" title="Remover">✕</button>
+    </div>`;
+  }).join('') + addRow;
+}
+
+function stepTemp(id, delta) {
+  const input = document.getElementById('temp-' + id);
+  input.value = (parseFloat(input.value) || 0) + delta;
+}
+
+async function salvarTemp(freezerId) {
+  const nome = inputResp.value.trim();
+  if (!nome) {
+    toast('Digite seu nome antes de registrar!', 'err');
+    inputResp.focus();
+    return;
+  }
+  const valor = parseFloat(document.getElementById('temp-' + freezerId).value);
+  if (isNaN(valor)) return toast('Valor inválido.', 'err');
+  const existente = getTempRegistro(freezerId);
+  try {
+    if (existente) {
+      const r = await req(`temperaturas_registros?id=eq.${existente.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ temperatura: valor, responsavel: nome, registrado_em: new Date().toISOString() })
+      });
+      if (!r.ok) throw 0;
+      const [updated] = await r.json();
+      const idx = tempRegistros.findIndex(x => x.id === existente.id);
+      tempRegistros[idx] = updated;
+    } else {
+      const r = await req('temperaturas_registros', {
+        method: 'POST',
+        body: JSON.stringify({
+          freezer_id: freezerId, data: hojeISO,
+          temperatura: valor, responsavel: nome, registrado_em: new Date().toISOString()
+        })
+      });
+      if (!r.ok) throw 0;
+      const [novo] = await r.json();
+      tempRegistros.push(novo);
+    }
+    render();
+    toast('✓ Temperatura registrada!');
+  } catch { toast('Erro ao salvar.', 'err'); }
+}
+
+async function addFreezer() {
+  const input = document.getElementById('novoFreezerInput');
+  const nome = input.value.trim();
+  if (!nome) return toast('Digite o nome do equipamento!', 'err');
+  const maxOrdem = freezers.reduce((m, f) => Math.max(m, f.ordem || 0), 0);
+  try {
+    const r = await req('freezers', {
+      method: 'POST',
+      body: JSON.stringify({ nome, ordem: maxOrdem + 1, ativo: true })
+    });
+    if (!r.ok) throw 0;
+    const [novo] = await r.json();
+    freezers.push(novo);
+    render();
+    document.getElementById('novoFreezerInput').focus();
+    toast('✓ Equipamento adicionado!');
+  } catch { toast('Erro ao adicionar.', 'err'); }
+}
+
+async function delFreezer(id) {
+  if (!confirm('Remover este equipamento da lista?')) return;
+  try {
+    const r = await req('rpc/excluir_freezer', {
+      method: 'POST',
+      body: JSON.stringify({ freezer_id_param: id })
+    });
+    if (!r.ok) throw 0;
+    freezers = freezers.filter(f => f.id !== id);
+    tempRegistros = tempRegistros.filter(t => t.freezer_id !== id);
+    render();
+    toast('Equipamento removido.');
+  } catch { toast('Erro ao remover.', 'err'); }
 }
 
 load();
