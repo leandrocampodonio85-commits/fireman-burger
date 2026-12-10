@@ -121,6 +121,18 @@ body{
 .campo input:focus{outline:none;border-color:rgba(212,28,28,.55);box-shadow:0 0 0 2px rgba(212,28,28,.09)}
 .campo input::placeholder{color:var(--text-3)}
 
+/* ── BARRA "QUEM ESTÁ USANDO" ── */
+.user-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border-mid);cursor:pointer}
+.user-ico{font-size:16px}
+.user-txt{flex:1;font-family:var(--font-m);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-3)}
+.user-txt b{color:var(--gold);font-family:var(--font-b);font-size:15px;letter-spacing:0;text-transform:none}
+.user-trocar{font-family:var(--font-m);font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-2);border:1px solid var(--border-mid);border-radius:3px;padding:6px 9px}
+.user-bar.vazio{background:rgba(212,28,28,.12);border-bottom-color:rgba(212,28,28,.4)}
+.user-bar.vazio .user-txt b{color:var(--red)}
+.fn-sub{font-family:var(--font-m);font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-3);margin:-4px 0 10px}
+.fn-nome{flex:1;padding:8px 0;cursor:pointer}
+.fn-nome.atual{color:var(--gold)}
+
 /* ── FUNCIONÁRIOS ── */
 .resp-box{display:flex;gap:8px}
 .resp-box .resp-sel{
@@ -484,15 +496,17 @@ body{
   <a href="Fireman_Checklist.html" class="pn-item active"><span class="pn-ico">☑️</span>Checklist</a>
 </nav>
 
+<div class="user-bar" id="userBar" onclick="abrirFuncionarios()">
+  <span class="user-ico">👤</span>
+  <span class="user-txt">Usando como: <b id="userNome">…</b></span>
+  <span class="user-trocar">Trocar ▾</span>
+</div>
+
 <main>
   <div class="back-row"><button class="btn-back" onclick="history.back()">← Voltar</button></div>
 
   <div class="top-box">
     <div class="data-lbl" id="dataHoje">— <span>—</span> —</div>
-    <div class="campo">
-      <label>Quem está fazendo?</label>
-      <div class="resp-box"><select class="resp-sel" onchange="setResp(this.value)"><option value="">Carregando…</option></select><button class="resp-btn" onclick="abrirFuncionarios()" title="Cadastrar funcionários">👥</button></div>
-    </div>
   </div>
 
   <div class="mode-tabs">
@@ -557,11 +571,12 @@ body{
 <!-- ══ MODAL FUNCIONÁRIOS ══ -->
 <div class="fn-overlay" id="fnModal" onclick="if(event.target===this) fecharFuncionarios()">
   <div class="fn-box">
-    <div class="fn-title">👥 Funcionários</div>
+    <div class="fn-title">👤 Quem está usando?</div>
+    <div class="fn-sub">Toque no seu nome. Ele fica salvo neste aparelho.</div>
     <div class="fn-nota" id="fnNota">Modo local: os nomes ficam só neste aparelho. Para compartilhar entre os aparelhos, falta criar a tabela de funcionários no banco.</div>
     <div id="fnLista"></div>
     <div class="fn-add">
-      <input type="text" id="fnNome" placeholder="Nome do novo funcionário…" autocomplete="off" onkeydown="if(event.key==='Enter')addFuncionario()">
+      <input type="text" id="fnNome" placeholder="Cadastrar novo funcionário…" autocomplete="off" onkeydown="if(event.key==='Enter')addFuncionario()">
       <button onclick="addFuncionario()">＋</button>
     </div>
     <button class="fn-close" onclick="fecharFuncionarios()">Fechar</button>
@@ -811,7 +826,7 @@ function render() {
 async function toggle(itemId, isDone) {
   const nome = respAtual();
   if (!isDone && !nome) {
-    toast('Escolha quem está fazendo!', 'err');
+    exigirResp();
     return;
   }
   const item = itens.find(i => i.id === itemId);
@@ -1174,7 +1189,7 @@ function stepTemp(id, delta) {
 async function salvarTemp(freezerId) {
   const nome = respAtual();
   if (!nome) {
-    toast('Escolha quem está fazendo!', 'err');
+    exigirResp();
     return;
   }
   const valor = parseFloat(document.getElementById('temp-' + freezerId).value);
@@ -1241,7 +1256,7 @@ async function delFreezer(id) {
   } catch { toast('Erro ao remover.', 'err'); }
 }
 
-/* ── FUNCIONÁRIOS (lista para escolher quem está fazendo) ── */
+/* ── FUNCIONÁRIOS (quem está usando o aparelho) ── */
 let funcionarios = [];   // [{id, nome}]
 let funcLocal = false;   // true = sem tabela/banco → lista só neste aparelho
 const lerFuncLocal = () => { try { return JSON.parse(localStorage.getItem('fb_func_local') || '[]'); } catch { return []; } };
@@ -1273,21 +1288,36 @@ function respAtual() {
 }
 function setResp(nome) { localStorage.setItem('fb_resp', nome || ''); renderResp(); }
 
+// pede para escolher quem está usando (abre a lista) e devolve o nome atual
+function exigirResp() {
+  const n = respAtual();
+  if (!n) { toast('Escolha quem está usando!', 'err'); abrirFuncionarios(); }
+  return n;
+}
+
 function renderResp() {
   const atual = respAtual();
-  const opts = funcionarios.length
-    ? '<option value="">Quem está fazendo?</option>' + funcionarios.map(f => `<option value="${f.nome}"${f.nome === atual ? ' selected' : ''}>${f.nome}</option>`).join('')
-    : '<option value="">Cadastre os funcionários no botão 👥</option>';
-  document.querySelectorAll('.resp-sel').forEach(sel => { sel.innerHTML = opts; sel.value = atual; });
+  const nomeEl = document.getElementById('userNome');
+  if (nomeEl) nomeEl.textContent = atual || 'Quem é você?';
+  const bar = document.getElementById('userBar');
+  if (bar) bar.classList.toggle('vazio', !atual);
 }
 
 function abrirFuncionarios() { renderFuncModal(); document.getElementById('fnModal').classList.add('show'); }
 function fecharFuncionarios() { document.getElementById('fnModal').classList.remove('show'); }
 function renderFuncModal() {
+  const atual = respAtual();
   document.getElementById('fnNota').style.display = funcLocal ? 'block' : 'none';
   document.getElementById('fnLista').innerHTML = funcionarios.length
-    ? funcionarios.map((f, i) => `<div class="fn-item"><span>${f.nome}</span><button onclick="removerFuncionario(${i})" title="Remover">✕</button></div>`).join('')
-    : '<div class="fn-vazio">Nenhum funcionário cadastrado.</div>';
+    ? funcionarios.map((f, i) => `<div class="fn-item"><div class="fn-nome${f.nome === atual ? ' atual' : ''}" onclick="escolherFunc(${i})">${f.nome}${f.nome === atual ? ' ✓' : ''}</div><button onclick="removerFuncionario(${i})" title="Remover">✕</button></div>`).join('')
+    : '<div class="fn-vazio">Nenhum funcionário cadastrado. Digite um nome abaixo.</div>';
+}
+function escolherFunc(i) {
+  const f = funcionarios[i];
+  if (!f) return;
+  setResp(f.nome);
+  fecharFuncionarios();
+  toast('✓ Usando como ' + f.nome);
 }
 
 async function addFuncionario() {
@@ -1309,9 +1339,8 @@ async function addFuncionario() {
   }
   ordenarFunc();
   inp.value = '';
-  setResp(nome);
   renderFuncModal();
-  toast('✓ Funcionário cadastrado!');
+  toast('✓ Cadastrado! Toque no nome para usar.');
 }
 
 async function removerFuncionario(i) {
