@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Fireman Burger — Checklist</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red:       #D41C1C;
+  --red-dim:   #a81515;
+  --red-glow:  rgba(212,28,28,0.35);
+  --gold:      #C8902A;
+  --ember-ok:  #22c55e;
+  --ember-warn:#f59e0b;
+  --bg:        #0D0D0D;
+  --surface:   #131313;
+  --surface2:  #1b1b1b;
+  --surface3:  #242424;
+  --surface4:  #2d2d2d;
+  --border:    rgba(255,255,255,0.07);
+  --border-mid:rgba(255,255,255,0.12);
+  --border-hi: rgba(255,255,255,0.18);
+  --text:      #EDE8E2;
+  --text-2:    #8A7F78;
+  --text-3:    #4C4542;
+  --nav-h:     62px;
+  --hdr-h:     64px;
+  --font-d:    'Barlow Condensed', sans-serif;
+  --font-b:    'Barlow', sans-serif;
+  --font-m:    'JetBrains Mono', monospace;
+  --metal: repeating-linear-gradient(135deg,transparent,transparent 3px,rgba(255,255,255,.008) 3px,rgba(255,255,255,.008) 6px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-b);
+  font-size:15px;
+  line-height:1.5;
+  min-height:100dvh;
+  padding-bottom:var(--nav-h);
+}
+
+/* ── HEADER ── */
+.hdr{
+  position:sticky;top:0;z-index:200;
+  height:var(--hdr-h);
+  background:var(--bg);
+  background-image:repeating-linear-gradient(90deg,transparent,transparent 12px,rgba(255,255,255,.004) 12px,rgba(255,255,255,.004) 13px);
+  border-bottom:2px solid var(--red);
+  box-shadow:0 2px 28px var(--red-glow);
+  display:flex;align-items:center;padding:0 16px;gap:12px;
+}
+.hdr-logo{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+.hdr-logo svg{flex-shrink:0}
+.hdr-logo-img{flex-shrink:0;width:40px;height:40px;border-radius:8px;object-fit:cover;box-shadow:0 0 14px rgba(212,28,28,.4)}
+
+.logo-words{display:flex;flex-direction:column;line-height:1.1}
+.logo-brand{
+  font-family:var(--font-d);font-weight:800;font-size:21px;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--text);white-space:nowrap;
+}
+.logo-mod{
+  font-family:var(--font-m);font-size:9px;font-weight:500;
+  letter-spacing:2px;text-transform:uppercase;color:var(--gold);
+}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.hdr-time{
+  font-family:var(--font-m);font-size:14px;font-weight:500;
+  color:var(--text-3);letter-spacing:2px;
+}
+.hdr-link{
+  font-family:var(--font-m);font-size:9.5px;font-weight:500;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text-2);text-decoration:none;
+  padding:6px 10px;border:1px solid var(--border-mid);border-radius:3px;
+  background:var(--surface2);transition:all .15s;white-space:nowrap;
+}
+.hdr-link:hover{color:var(--gold);border-color:rgba(200,144,42,.4)}
+
+/* ── NAVEGAÇÃO ENTRE PÁGINAS ── */
+.page-nav{display:flex;background:var(--surface);border-bottom:1px solid var(--border-mid)}
+.pn-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--text-3);text-decoration:none;border-right:1px solid var(--border);
+}
+.pn-item:last-child{border-right:none}
+.pn-item .pn-ico{font-size:15px;line-height:1}
+.pn-item.active{color:var(--gold);background:var(--metal)}
+
+/* ── BOTÃO VOLTAR ── */
+.back-row{display:flex;justify-content:flex-end;padding:12px 14px 0}
+.btn-back{
+  display:flex;align-items:center;gap:6px;
+  background:#FF7A1A;border:none;color:#1a1100;
+  font-family:var(--font-d);font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;
+  padding:12px 22px;border-radius:4px;cursor:pointer;
+  box-shadow:0 3px 14px rgba(255,122,26,.4);
+}
+.btn-back:active{filter:brightness(.88)}
+
+/* ── DATA / RESPONSÁVEL ── */
+.top-box{padding:14px 14px 0}
+.data-lbl{
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:2.5px;
+  text-transform:uppercase;color:var(--text-3);text-align:center;margin-bottom:10px;
+}
+.data-lbl span{color:var(--gold)}
+.campo label{
+  display:block;font-family:var(--font-m);font-size:9px;font-weight:500;
+  letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:8px;
+}
+.campo input{
+  width:100%;background:var(--surface2);border:1px solid var(--border-mid);
+  color:var(--text);padding:12px 14px;border-radius:3px;
+  font-family:var(--font-b);font-size:15px;font-weight:600;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;
+}
+.campo input:focus{outline:none;border-color:rgba(212,28,28,.55);box-shadow:0 0 0 2px rgba(212,28,28,.09)}
+.campo input::placeholder{color:var(--text-3)}
+
+/* ── FUNCIONÁRIOS ── */
+.resp-box{display:flex;gap:8px}
+.resp-box .resp-sel{
+  flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border-mid);color:var(--text);
+  padding:12px 34px 12px 14px;border-radius:3px;font-family:var(--font-b);font-size:15px;font-weight:600;
+  -webkit-appearance:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.resp-box .resp-sel option{background:var(--surface2)}
+.resp-btn{
+  flex-shrink:0;width:50px;background:var(--surface3);border:1px solid var(--border-mid);border-radius:3px;
+  font-size:19px;cursor:pointer;
+}
+.resp-btn:active{background:var(--gold)}
+.fn-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:none;align-items:flex-end;justify-content:center}
+.fn-overlay.show{display:flex}
+.fn-box{background:var(--surface2);border-top:1px solid var(--border-mid);border-radius:12px 12px 0 0;width:100%;max-width:600px;padding:20px;max-height:85vh;overflow-y:auto}
+.fn-title{font-family:var(--font-d);font-weight:800;font-size:18px;letter-spacing:.5px;text-transform:uppercase;color:var(--text);margin-bottom:12px}
+.fn-nota{display:none;font-family:var(--font-m);font-size:9.5px;line-height:1.5;letter-spacing:.3px;color:var(--gold);margin-bottom:12px}
+.fn-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border-mid);font-family:var(--font-b);font-weight:700;font-size:15px;color:var(--text)}
+.fn-item button{background:none;border:none;color:var(--text-3);font-size:17px;padding:6px 8px;cursor:pointer}
+.fn-item button:active{color:var(--red)}
+.fn-vazio{font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:var(--text-3);padding:10px 0;text-align:center}
+.fn-add{display:flex;gap:8px;margin-top:12px}
+.fn-add input{flex:1;min-width:0;background:var(--surface3);border:1px solid var(--border-mid);color:var(--text);padding:12px 14px;border-radius:3px;font-family:var(--font-b);font-size:15px;font-weight:600}
+.fn-add button{flex-shrink:0;width:50px;background:var(--gold);border:none;border-radius:3px;color:#1a1100;font-size:22px;font-weight:800;cursor:pointer}
+.fn-close{width:100%;margin-top:14px;padding:13px;background:none;border:1px solid var(--border-mid);border-radius:3px;color:var(--text-2);font-family:var(--font-d);font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+
+/* ── TURNO TABS ── */
+.turno-tabs{display:flex;gap:6px;padding:14px 14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.turno-tabs::-webkit-scrollbar{display:none}
+.turno-tab{
+  flex:0 0 auto;min-width:104px;padding:13px 10px;border:1px solid var(--border-mid);background:var(--surface);
+  color:var(--text-2);font-family:var(--font-d);font-size:14px;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;text-align:center;cursor:pointer;
+  border-radius:3px;transition:all .15s;user-select:none;position:relative;white-space:nowrap;
+}
+.turno-tab.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 2px 14px rgba(212,28,28,.35)}
+.turno-tab .tcount{
+  display:block;font-family:var(--font-m);font-size:9px;font-weight:500;
+  letter-spacing:1px;margin-top:3px;opacity:.75;
+}
+
+/* ── MODE TABS (Tarefas / Quadro) ── */
+.mode-tabs{display:flex;gap:6px;padding:0 14px 0}
+.mode-tab{
+  flex:1;padding:11px 6px;border:1px solid var(--border-mid);background:var(--surface);
+  color:var(--text-2);font-family:var(--font-d);font-size:13px;font-weight:800;
+  letter-spacing:1.5px;text-transform:uppercase;text-align:center;cursor:pointer;
+  border-radius:3px;transition:all .15s;
+}
+.mode-tab.active{background:var(--gold);border-color:var(--gold);color:#1a1100}
+
+/* ── SCREENS ── */
+.screen{display:none}
+.screen.active{display:block}
+
+/* ── QUADRO: NAVEGAÇÃO DE MÊS ── */
+.quadro-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 14px 0;
+}
+.quadro-nav-btn{
+  width:40px;height:40px;background:var(--surface2);border:1px solid var(--border-mid);
+  border-radius:3px;color:var(--gold);font-family:var(--font-d);font-size:20px;font-weight:800;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.quadro-mes{
+  font-family:var(--font-d);font-weight:800;font-size:17px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text);
+}
+
+/* ── QUADRO: CALENDÁRIO ── */
+.quadro-weekdays{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:14px 14px 0;
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text-3);text-align:center;
+}
+.quadro-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 14px 0;
+}
+.quadro-day{
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--surface);border:1px solid var(--border);border-radius:3px;
+  font-family:var(--font-d);font-weight:800;font-size:14px;color:var(--text-2);
+  cursor:pointer;position:relative;transition:all .15s;
+}
+.quadro-day.empty-cell{background:transparent;border:none;cursor:default}
+.quadro-day.today{border-color:var(--gold);color:var(--gold)}
+.quadro-day.future{color:var(--text-3);cursor:default;opacity:.4}
+.quadro-day.full{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:var(--ember-ok)}
+.quadro-day.partial{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:var(--ember-warn)}
+.quadro-day.selected{box-shadow:0 0 0 2px var(--gold) inset}
+.quadro-day .qd-dots{display:flex;gap:3px;margin-top:2px}
+.quadro-day .qd-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--text-3);
+}
+.quadro-day.full .qd-dot.op{background:var(--ember-ok)}
+.quadro-day.partial .qd-dot.op{background:var(--ember-warn)}
+.qd-dot.temp.full{background:#63B3ED}
+.qd-dot.temp.partial{background:#3a6f99}
+
+/* ── QUADRO: DETALHE DO DIA ── */
+.quadro-detail{padding:14px 14px 0}
+.qd-card{
+  background:var(--surface);background-image:var(--metal);
+  border:1px solid var(--border-mid);border-radius:4px;padding:14px;margin-bottom:8px;
+}
+.qd-card-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--font-d);font-weight:800;font-size:13px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text);margin-bottom:8px;
+}
+.qd-card-title .qd-prog{
+  font-family:var(--font-m);font-size:10px;color:var(--gold);letter-spacing:1px;
+}
+.qd-task{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  font-family:var(--font-b);font-size:13px;padding:5px 0;
+  border-top:1px solid var(--border);color:var(--text-2);
+}
+.qd-task:first-of-type{border-top:none}
+.qd-task.done{color:var(--text)}
+.qd-task .qd-who{
+  font-family:var(--font-m);font-size:9.5px;color:var(--ember-ok);
+  white-space:nowrap;text-align:right;flex-shrink:0;
+}
+
+/* ── PERÍODO CARDS (Semanal/Mensal) ── */
+.periodo-cards{padding:14px 14px 0}
+.periodo-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--font-d);font-weight:800;font-size:14px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--text);margin-bottom:6px;
+}
+.periodo-title small{
+  font-family:var(--font-m);font-size:9px;font-weight:500;letter-spacing:1px;
+  color:var(--text-3);text-transform:uppercase;
+}
+.periodo-prog{
+  font-family:var(--font-m);font-size:10px;color:var(--gold);letter-spacing:1px;
+  margin-bottom:8px;
+}
+
+/* ── PROGRESS ── */
+.progress-wrap{padding:14px 14px 0}
+.progress-bar{
+  height:8px;background:var(--surface2);border:1px solid var(--border-mid);
+  border-radius:4px;overflow:hidden;
+}
+.progress-fill{
+  height:100%;background:var(--ember-ok);transition:width .3s ease;
+  box-shadow:0 0 10px rgba(34,197,94,.5);
+}
+.progress-fill.partial{background:var(--ember-warn);box-shadow:0 0 10px rgba(245,158,11,.45)}
+.progress-txt{
+  text-align:center;font-family:var(--font-m);font-size:10px;font-weight:500;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--text-3);margin-top:8px;
+}
+.progress-txt.done{color:var(--ember-ok)}
+
+/* ── CHECKLIST ITEMS ── */
+.items-wrap{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.chk-row{
+  display:flex;align-items:flex-start;gap:12px;
+  background:var(--surface);background-image:var(--metal);
+  border:1px solid var(--border);border-radius:3px;padding:14px;
+  transition:border-color .2s;cursor:pointer;
+}
+.chk-row.done{border-left:3px solid var(--ember-ok);background:rgba(34,197,94,.04)}
+.chk-box{
+  width:26px;height:26px;flex-shrink:0;border:2px solid var(--border-hi);
+  border-radius:4px;background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;color:transparent;
+  transition:all .15s;margin-top:1px;
+}
+.chk-row.done .chk-box{
+  background:var(--ember-ok);border-color:var(--ember-ok);
+  color:#0D0D0D;box-shadow:0 0 14px rgba(34,197,94,.5);
+}
+.chk-info{flex:1;min-width:0}
+.chk-tarefa{
+  font-family:var(--font-b);font-weight:700;font-size:14.5px;color:var(--text);
+  line-height:1.35;
+}
+.chk-row.done .chk-tarefa{color:var(--text-2);text-decoration:line-through;text-decoration-color:rgba(34,197,94,.4)}
+.chk-meta{
+  font-family:var(--font-m);font-size:10px;color:var(--ember-ok);margin-top:5px;
+  letter-spacing:.5px;
+}
+
+/* ── EMPTY ── */
+.vazio{
+  text-align:center;color:var(--text-3);font-family:var(--font-m);font-size:11px;
+  padding:52px 20px;line-height:2.8;letter-spacing:1px;text-transform:uppercase;
+}
+.loading{
+  text-align:center;color:var(--text-3);font-family:var(--font-m);font-size:11px;
+  padding:52px 20px;line-height:2.8;letter-spacing:1px;text-transform:uppercase;
+}
+.spin{
+  width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--red);
+  border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 16px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── BOTTOM NAV ── */
+.bot-nav{
+  position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);
+  background:var(--surface);background-image:var(--metal);
+  border-top:1px solid var(--border-mid);
+  display:flex;z-index:200;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-btn{
+  flex:1;background:none;border:none;border-top:2px solid transparent;
+  color:var(--text-3);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;cursor:pointer;transition:all .15s;
+  padding:8px 4px;-webkit-tap-highlight-color:transparent;text-decoration:none;
+}
+.nav-btn.active{color:var(--red);border-top-color:var(--red)}
+.nav-ico{font-size:16px;line-height:1;font-family:var(--font-d);font-weight:800}
+.nav-lbl{font-family:var(--font-m);font-size:7.5px;font-weight:500;letter-spacing:1px;text-transform:uppercase}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(var(--nav-h) + 12px);left:50%;
+  transform:translateX(-50%) translateY(10px);
+  background:var(--surface);border:1px solid var(--border-hi);color:var(--text);
+  font-family:var(--font-m);font-size:11px;font-weight:500;letter-spacing:.5px;
+  padding:10px 22px;border-radius:3px;opacity:0;pointer-events:none;
+  transition:all .25s;z-index:999;white-space:nowrap;
+  box-shadow:0 4px 28px rgba(0,0,0,.55);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok {border-color:rgba(34,197,94,.5);color:var(--ember-ok)}
+.toast.err{border-color:rgba(212,28,28,.5);color:var(--red)}
+
+/* ── ADD TASK ── */
+.add-task{display:flex;gap:8px;margin-top:2px}
+.add-task input{
+  flex:1;background:var(--surface2);border:1px solid var(--border-mid);
+  color:var(--text);padding:12px 14px;border-radius:3px;
+  font-family:var(--font-b);font-size:14px;font-weight:600;-webkit-appearance:none;
+}
+.add-task input:focus{outline:none;border-color:rgba(212,28,28,.55);box-shadow:0 0 0 2px rgba(212,28,28,.09)}
+.add-task input::placeholder{color:var(--text-3)}
+.add-task button{
+  flex-shrink:0;width:48px;background:var(--surface3);border:1px solid var(--border-mid);
+  color:var(--gold);border-radius:3px;font-family:var(--font-d);font-weight:800;
+  font-size:22px;cursor:pointer;transition:all .15s;
+}
+.add-task button:hover{background:rgba(200,144,42,.12);border-color:rgba(200,144,42,.4)}
+
+/* ── DELETE TASK ── */
+.chk-del{
+  flex-shrink:0;background:none;border:none;color:var(--text-3);
+  font-size:15px;padding:4px 2px;cursor:pointer;transition:color .15s;margin-top:1px;
+}
+.chk-del:hover{color:var(--red)}
+
+/* ── REORDENAR TASK ── */
+.chk-handle{
+  flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--text-2);font-size:15px;cursor:pointer;transition:all .15s;margin-top:1px;
+}
+.chk-handle:hover{color:var(--gold);border-color:rgba(200,144,42,.4)}
+.chk-row.selected{border:1px solid var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.chk-row.selected .chk-handle{background:var(--gold);border-color:var(--gold);color:#1a1100}
+
+/* ── BARRA DE REORDENAÇÃO ── */
+.reorder-bar{
+  display:none;align-items:center;gap:8px;
+  background:rgba(200,144,42,.1);border:1px solid rgba(200,144,42,.4);
+  border-radius:3px;padding:10px 12px;margin-top:8px;
+}
+.reorder-bar.show{display:flex}
+.reorder-bar-info{
+  flex:1;min-width:0;font-family:var(--font-b);font-weight:700;font-size:13px;
+  color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.reorder-bar-info small{
+  display:block;font-family:var(--font-m);font-size:8.5px;font-weight:500;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:2px;
+}
+.reorder-btn{
+  flex-shrink:0;width:48px;height:40px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface3);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--gold);font-size:18px;font-weight:800;cursor:pointer;transition:all .15s;
+}
+.reorder-btn:active{background:var(--gold);color:#1a1100}
+.reorder-btn.disabled{opacity:.25;pointer-events:none}
+.reorder-done{
+  flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  background:none;border:none;color:var(--text-3);font-size:18px;cursor:pointer;
+}
+
+/* ── TEMPERATURAS ── */
+.temp-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);background-image:var(--metal);
+  border:1px solid var(--border);border-radius:3px;padding:12px;
+}
+.temp-row.done{border-left:3px solid var(--ember-ok);background:rgba(34,197,94,.04)}
+.temp-info{flex:1;min-width:0}
+.temp-nome{
+  font-family:var(--font-b);font-weight:700;font-size:14px;color:var(--text);
+  line-height:1.3;
+}
+.temp-meta{
+  font-family:var(--font-m);font-size:9.5px;color:var(--ember-ok);margin-top:3px;
+  letter-spacing:.5px;
+}
+.temp-stepper{display:flex;align-items:stretch;gap:4px;flex-shrink:0}
+.temp-btn{
+  width:34px;height:34px;flex-shrink:0;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--gold);font-family:var(--font-d);font-weight:800;font-size:18px;
+  display:flex;align-items:center;justify-content:center;line-height:1;
+  user-select:none;cursor:pointer;
+}
+.temp-btn:active{background:var(--red);border-color:var(--red);color:#fff}
+.temp-input{
+  width:54px;text-align:center;font-family:var(--font-d);font-weight:800;font-size:17px;
+  background:var(--surface2);border:1px solid var(--border-mid);border-radius:3px;color:var(--text);
+  -moz-appearance:textfield;
+}
+.temp-input::-webkit-outer-spin-button,.temp-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.temp-save{
+  flex-shrink:0;width:40px;height:34px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface3);border:1px solid var(--border-mid);border-radius:3px;
+  color:var(--ember-ok);font-size:16px;font-weight:800;cursor:pointer;
+}
+.temp-save:active{background:var(--ember-ok);color:#0D0D0D}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <img src="logo.jpg" alt="Fireman Burger" class="hdr-logo-img">
+    <div class="logo-words">
+      <span class="logo-brand">Fireman Burger</span>
+      <span class="logo-mod">Checklist de Turno</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-time" id="hdrTime"></span>
+    <a href="Fireman_Estoque.html" class="hdr-link">Estoque ↗</a>
+  </div>
+</header>
+
+<nav class="page-nav">
+  <a href="index.html" class="pn-item"><span class="pn-ico">🏠</span>Início</a>
+  <a href="Fireman_Estoque.html" class="pn-item"><span class="pn-ico">📦</span>Estoque</a>
+  <a href="Fireman_Fichas.html" class="pn-item"><span class="pn-ico">📋</span>Fichas</a>
+  <a href="Fireman_Checklist.html" class="pn-item active"><span class="pn-ico">☑️</span>Checklist</a>
+</nav>
+
+<main>
+  <div class="back-row"><button class="btn-back" onclick="history.back()">← Voltar</button></div>
+
+  <div class="top-box">
+    <div class="data-lbl" id="dataHoje">— <span>—</span> —</div>
+    <div class="campo">
+      <label>Quem está fazendo?</label>
+      <div class="resp-box"><select class="resp-sel" onchange="setResp(this.value)"><option value="">Carregando…</option></select><button class="resp-btn" onclick="abrirFuncionarios()" title="Cadastrar funcionários">👥</button></div>
+    </div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="mode-tarefas" onclick="setMode('tarefas')">📋 Tarefas</button>
+    <button class="mode-tab" id="mode-quadro" onclick="setMode('quadro')">📊 Quadro</button>
+  </div>
+
+  <!-- ── TELA: TAREFAS ── -->
+  <div id="screen-tarefas" class="screen active">
+
+    <div class="turno-tabs" id="turnoTabs"></div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill partial" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-txt" id="progressTxt">CARREGANDO…</div>
+    </div>
+
+    <div class="items-wrap" id="lista">
+      <div class="loading"><div class="spin"></div>Carregando…</div>
+    </div>
+  </div>
+
+  <!-- ── TELA: QUADRO ── -->
+  <div id="screen-quadro" class="screen">
+
+    <div class="quadro-nav">
+      <div class="quadro-nav-btn" onclick="mudarMes(-1)">‹</div>
+      <div class="quadro-mes" id="quadroMes">—</div>
+      <div class="quadro-nav-btn" onclick="mudarMes(1)">›</div>
+    </div>
+
+    <div class="quadro-weekdays">
+      <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+    </div>
+    <div class="quadro-grid" id="quadroGrid"></div>
+
+    <div class="quadro-detail" id="quadroDetail"></div>
+
+    <div class="periodo-cards" id="periodoCards"></div>
+  </div>
+
+</main>
+
+<!-- ══ BOTTOM NAV ══ -->
+<nav class="bot-nav">
+  <a class="nav-btn" href="Fireman_Estoque.html">
+    <span class="nav-ico">▦</span>
+    <span class="nav-lbl">Estoque</span>
+  </a>
+  <a class="nav-btn" href="Fireman_Fichas.html">
+    <span class="nav-ico">◧</span>
+    <span class="nav-lbl">Fichas</span>
+  </a>
+  <a class="nav-btn active" href="Fireman_Checklist.html">
+    <span class="nav-ico">☑</span>
+    <span class="nav-lbl">Checklist</span>
+  </a>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ MODAL FUNCIONÁRIOS ══ -->
+<div class="fn-overlay" id="fnModal" onclick="if(event.target===this) fecharFuncionarios()">
+  <div class="fn-box">
+    <div class="fn-title">👥 Funcionários</div>
+    <div class="fn-nota" id="fnNota">Modo local: os nomes ficam só neste aparelho. Para compartilhar entre os aparelhos, falta criar a tabela de funcionários no banco.</div>
+    <div id="fnLista"></div>
+    <div class="fn-add">
+      <input type="text" id="fnNome" placeholder="Nome do novo funcionário…" autocomplete="off" onkeydown="if(event.key==='Enter')addFuncionario()">
+      <button onclick="addFuncionario()">＋</button>
+    </div>
+    <button class="fn-close" onclick="fecharFuncionarios()">Fechar</button>
+  </div>
+</div>
+
+
+
+<script>
+const URL_BASE = 'https://dujpusltkduhkgbbkzku.supabase.co';
+const KEY = 'sb_publishable_cB0TPoQUWXmGB6t-hCsdiQ_Ir2U_GZA';
+
+const req = (path, opts = {}) => fetch(`${URL_BASE}/rest/v1/${path}`, {
+  headers: {
+    'apikey': KEY, 'Authorization': `Bearer ${KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': opts.prefer || 'return=representation',
+    ...opts.headers
+  }, ...opts
+});
+
+let itens = [];
+let registros = [];
+let turnoAtivo = 'abertura';
+let selecionada = null;
+let freezers = [];
+let tempRegistros = [];
+const hoje = new Date();
+const hojeISO = hoje.toISOString().slice(0,10);
+
+const TURNOS = [
+  {key:'abertura',        label:'Abertura'},
+  {key:'fechamento',       label:'Fechamento'},
+  {key:'limpeza_diaria',   label:'Limp. Diária'},
+  {key:'limpeza_semanal',  label:'Limp. Semanal'},
+  {key:'limpeza_mensal',   label:'Limp. Mensal'},
+];
+const EXTRA_TABS = [{key:'temperaturas', label:'🌡️ Temperaturas'}];
+const DAILY_TURNOS = ['abertura','fechamento','limpeza_diaria'];
+const MESES = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+
+/* ── HELPERS DE DATA ── */
+function toISO(d) { return d.toISOString().slice(0,10); }
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate()+n); return r; }
+function periodKey(turno) {
+  if (turno === 'limpeza_semanal') return toISO(getMonday(hoje));
+  if (turno === 'limpeza_mensal')  return toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+  return hojeISO;
+}
+
+/* ── RELÓGIO ── */
+function tick() {
+  const t = new Date();
+  document.getElementById('hdrTime').textContent =
+    t.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+setInterval(tick, 1000); tick();
+
+/* ── DATA ── */
+function fmtData() {
+  const dias = ['DOMINGO','SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO'];
+  const meses = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+  const d = hoje.getDate();
+  document.getElementById('dataHoje').innerHTML =
+    `${dias[hoje.getDay()]} <span>${d.toString().padStart(2,'0')}/${meses[hoje.getMonth()]}</span>`;
+}
+fmtData();
+
+/* ── PERSISTÊNCIA DO NOME ── */
+
+/* ── TOAST ── */
+function toast(msg, tipo) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + (tipo || 'ok') + ' show';
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ── MODO (TAREFAS / QUADRO) ── */
+function setMode(m) {
+  document.getElementById('mode-tarefas').classList.toggle('active', m === 'tarefas');
+  document.getElementById('mode-quadro').classList.toggle('active', m === 'quadro');
+  document.getElementById('screen-tarefas').classList.toggle('active', m === 'tarefas');
+  document.getElementById('screen-quadro').classList.toggle('active', m === 'quadro');
+  if (m === 'quadro' && !registrosQuadro.length) loadQuadroMes();
+}
+
+/* ── CARREGAR ── */
+async function load() {
+  const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
+  try {
+    const [rI, rR] = await Promise.all([
+      req('checklist_itens?ativo=eq.true&order=turno,ordem'),
+      req(`checklist_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
+    ]);
+    if (!rI.ok || !rR.ok) throw 0;
+    itens = await rI.json();
+    registros = await rR.json();
+  } catch {
+    document.getElementById('lista').innerHTML =
+      '<div class="vazio">Erro de conexão.<br>Verifique e tente novamente.</div>';
+    return;
+  }
+
+  // Temperaturas: tabelas opcionais — se não existirem ainda, segue sem quebrar o resto
+  try {
+    const [rF, rT] = await Promise.all([
+      req('freezers?ativo=eq.true&order=ordem'),
+      req(`temperaturas_registros?data=gte.${rangeStart}&data=lte.${hojeISO}`)
+    ]);
+    if (!rF.ok || !rT.ok) throw 0;
+    freezers = await rF.json();
+    tempRegistros = await rT.json();
+  } catch {
+    freezers = [];
+    tempRegistros = [];
+  }
+
+  renderTabs();
+  render();
+}
+
+function renderTabs() {
+  document.getElementById('turnoTabs').innerHTML =
+    TURNOS.map(t => `
+    <div class="turno-tab ${t.key === turnoAtivo ? 'active' : ''}" id="tab-${t.key}" onclick="setTurno('${t.key}')">
+      ${t.label}
+      <span class="tcount" id="cnt-${t.key}">—</span>
+    </div>`).join('') +
+    EXTRA_TABS.map(t => `
+    <div class="turno-tab ${t.key === turnoAtivo ? 'active' : ''}" id="tab-${t.key}" onclick="setTurno('${t.key}')">
+      ${t.label}
+      <span class="tcount" id="cnt-${t.key}">—</span>
+    </div>`).join('');
+}
+
+function setTurno(t) {
+  turnoAtivo = t;
+  selecionada = null;
+  document.querySelectorAll('.turno-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  render();
+}
+
+function getRegistro(itemId, turno) {
+  const key = periodKey(turno);
+  return registros.find(r => r.item_id === itemId && r.data === key);
+}
+
+function render() {
+  TURNOS.forEach(t => {
+    const its = itens.filter(i => i.turno === t.key);
+    const done = its.filter(i => {
+      const r = getRegistro(i.id, t.key);
+      return r && r.concluido;
+    }).length;
+    const el = document.getElementById('cnt-' + t.key);
+    if (el) el.textContent = `${done}/${its.length}`;
+  });
+
+  const cntTemp = document.getElementById('cnt-temperaturas');
+  if (cntTemp) cntTemp.textContent = `${tempRegistros.length}/${freezers.length}`;
+
+  if (turnoAtivo === 'temperaturas') {
+    document.querySelector('.progress-wrap').style.display = 'none';
+    renderTemperaturas();
+    return;
+  }
+  document.querySelector('.progress-wrap').style.display = '';
+
+  const lista = itens.filter(i => i.turno === turnoAtivo).sort((a,b) => (a.ordem||0) - (b.ordem||0));
+  const wrap = document.getElementById('lista');
+
+  if (!lista.length) {
+    wrap.innerHTML = '<div class="vazio">Nenhuma tarefa cadastrada<br>para esta lista.</div>' + `
+    <div class="add-task">
+      <input type="text" id="novaTarefaInput" placeholder="Nova tarefa…" onkeydown="if(event.key==='Enter')addTarefa()">
+      <button onclick="addTarefa()">＋</button>
+    </div>`;
+  } else {
+    wrap.innerHTML = lista.map((it, idx) => {
+      const r = getRegistro(it.id, turnoAtivo);
+      const done = r && r.concluido;
+      let meta = '';
+      if (done && r.responsavel) {
+        const hora = r.concluido_em
+          ? new Date(r.concluido_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+          : '';
+        meta = `<div class="chk-meta">✓ ${r.responsavel}${hora ? ' · ' + hora : ''}</div>`;
+      }
+      return `
+      <div class="chk-row ${done ? 'done' : ''} ${selecionada===it.id ? 'selected' : ''}" onclick="toggle('${it.id}', ${done})">
+        <div class="chk-box">✓</div>
+        <div class="chk-info">
+          <div class="chk-tarefa">${it.tarefa}</div>
+          ${meta}
+        </div>
+        <div class="chk-handle" onclick="event.stopPropagation(); selecionarParaMover('${it.id}')">⠿</div>
+        <button class="chk-del" onclick="event.stopPropagation(); delTarefa('${it.id}')" title="Remover">✕</button>
+      </div>`;
+    }).join('');
+    wrap.innerHTML += `
+    <div class="add-task">
+      <input type="text" id="novaTarefaInput" placeholder="Nova tarefa…" onkeydown="if(event.key==='Enter')addTarefa()">
+      <button onclick="addTarefa()">＋</button>
+    </div>
+    <div class="reorder-bar ${selecionada ? 'show' : ''}" id="reorderBar">
+      <div class="reorder-bar-info">
+        <small>Reposicionar</small>
+        ${selecionada ? (lista.find(i=>i.id===selecionada)?.tarefa || '') : ''}
+      </div>
+      <div class="reorder-btn ${(!selecionada || lista.findIndex(i=>i.id===selecionada)===0) ? 'disabled' : ''}" onclick="moverItem(selecionada, -1)">▲</div>
+      <div class="reorder-btn ${(!selecionada || lista.findIndex(i=>i.id===selecionada)===lista.length-1) ? 'disabled' : ''}" onclick="moverItem(selecionada, 1)">▼</div>
+      <div class="reorder-done" onclick="selecionarParaMover(null)">✕</div>
+    </div>`;
+  }
+
+  // progresso da lista ativa
+  const its = itens.filter(i => i.turno === turnoAtivo);
+  const done = its.filter(i => {
+    const r = getRegistro(i.id, turnoAtivo);
+    return r && r.concluido;
+  }).length;
+  const pct = its.length ? Math.round(done / its.length * 100) : 0;
+  const fill = document.getElementById('progressFill');
+  const txt = document.getElementById('progressTxt');
+  fill.style.width = pct + '%';
+  if (pct === 100 && its.length) {
+    fill.classList.remove('partial');
+    txt.classList.add('done');
+    txt.textContent = `✓ CONCLUÍDO — ${done}/${its.length}`;
+  } else {
+    fill.classList.add('partial');
+    txt.classList.remove('done');
+    txt.textContent = `${done}/${its.length} TAREFAS CONCLUÍDAS`;
+  }
+}
+
+async function toggle(itemId, isDone) {
+  const nome = respAtual();
+  if (!isDone && !nome) {
+    toast('Escolha quem está fazendo!', 'err');
+    return;
+  }
+  const item = itens.find(i => i.id === itemId);
+  const key = periodKey(item.turno);
+  const existente = getRegistro(itemId, item.turno);
+  try {
+    if (existente) {
+      const r = await req(`checklist_registros?id=eq.${existente.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(isDone
+          ? { concluido: false }
+          : { concluido: true, responsavel: nome, concluido_em: new Date().toISOString() })
+      });
+      if (!r.ok) throw 0;
+      const [updated] = await r.json();
+      const idx = registros.findIndex(x => x.id === existente.id);
+      registros[idx] = updated;
+    } else {
+      const r = await req('checklist_registros', {
+        method: 'POST',
+        body: JSON.stringify({
+          item_id: itemId, data: key,
+          concluido: true, responsavel: nome, concluido_em: new Date().toISOString()
+        })
+      });
+      if (!r.ok) throw 0;
+      const [novo] = await r.json();
+      registros.push(novo);
+    }
+    render();
+  } catch { toast('Erro ao salvar.', 'err'); }
+}
+
+async function addTarefa() {
+  const input = document.getElementById('novaTarefaInput');
+  const tarefa = input.value.trim();
+  if (!tarefa) return toast('Digite a tarefa!', 'err');
+  const its = itens.filter(i => i.turno === turnoAtivo);
+  const maxOrdem = its.reduce((m, i) => Math.max(m, i.ordem || 0), 0);
+  try {
+    const r = await req('checklist_itens', {
+      method: 'POST',
+      body: JSON.stringify({ turno: turnoAtivo, tarefa, ordem: maxOrdem + 1, ativo: true })
+    });
+    if (!r.ok) throw 0;
+    const [novo] = await r.json();
+    itens.push(novo);
+    selecionada = novo.id;
+    renderTabs();
+    document.getElementById('tab-' + turnoAtivo).classList.add('active');
+    render();
+    document.getElementById('novaTarefaInput').focus();
+    toast('✓ Tarefa adicionada! Use ▲▼ para posicionar.');
+  } catch { toast('Erro ao adicionar.', 'err'); }
+}
+
+function selecionarParaMover(id) {
+  selecionada = (selecionada === id) ? null : id;
+  render();
+}
+
+async function delTarefa(id) {
+  if (!confirm('Remover esta tarefa da lista?')) return;
+  try {
+    await req(`checklist_registros?item_id=eq.${id}`, { method: 'DELETE', headers: {} });
+    const r = await req(`checklist_itens?id=eq.${id}`, { method: 'DELETE', headers: {} });
+    if (!r.ok) throw 0;
+    itens = itens.filter(i => i.id !== id);
+    registros = registros.filter(reg => reg.item_id !== id);
+    if (selecionada === id) selecionada = null;
+    renderTabs();
+    setTurno(turnoAtivo);
+    toast('Tarefa removida.');
+  } catch { toast('Erro ao remover.', 'err'); }
+}
+
+async function moverItem(id, dir) {
+  if (!id) return;
+  const lista = itens.filter(i => i.turno === turnoAtivo).sort((a,b) => (a.ordem||0) - (b.ordem||0));
+  const idx = lista.findIndex(i => i.id === id);
+  const novoIdx = idx + dir;
+  if (novoIdx < 0 || novoIdx >= lista.length) return;
+
+  // troca de posição na lista
+  [lista[idx], lista[novoIdx]] = [lista[novoIdx], lista[idx]];
+
+  // renumera tudo em sequência (1,2,3...) e atualiza local
+  lista.forEach((item, i) => { item.ordem = i + 1; });
+  render();
+
+  try {
+    const results = await Promise.all(lista.map(item =>
+      req(`checklist_itens?id=eq.${item.id}`, { method:'PATCH', body: JSON.stringify({ ordem: item.ordem }) })
+    ));
+    if (results.some(r => !r.ok)) throw 0;
+  } catch {
+    toast('Erro ao salvar nova ordem.', 'err');
+    load();
+  }
+}
+
+/* ══════════════ QUADRO ══════════════ */
+let mesAtual = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+let registrosQuadro = [];
+let tempRegistrosQuadro = [];
+let diaSelecionado = null;
+
+async function loadQuadroMes() {
+  const start = toISO(getMonday(mesAtual));
+  const lastDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
+  const end = toISO(lastDay);
+  try {
+    const r = await req(`checklist_registros?data=gte.${start}&data=lte.${end}`);
+    if (!r.ok) throw 0;
+    registrosQuadro = await r.json();
+  } catch { registrosQuadro = []; }
+
+  try {
+    const rT = await req(`temperaturas_registros?data=gte.${start}&data=lte.${end}`);
+    if (!rT.ok) throw 0;
+    tempRegistrosQuadro = await rT.json();
+  } catch { tempRegistrosQuadro = []; }
+
+  renderQuadro();
+}
+
+function mudarMes(delta) {
+  mesAtual = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+delta, 1);
+  diaSelecionado = null;
+  loadQuadroMes();
+}
+
+function diaStatus(dateISO, regs) {
+  let done = 0, total = 0;
+  DAILY_TURNOS.forEach(t => {
+    const its = itens.filter(i => i.turno === t);
+    total += its.length;
+    its.forEach(i => {
+      if (regs.find(r => r.item_id === i.id && r.data === dateISO && r.concluido)) done++;
+    });
+  });
+  return {done, total};
+}
+
+function tempDiaStatus(dateISO, regs) {
+  const total = freezers.length;
+  const done = freezers.filter(f => regs.find(r => r.freezer_id === f.id && r.data === dateISO)).length;
+  return {done, total};
+}
+
+function renderQuadro() {
+  document.getElementById('quadroMes').textContent = `${MESES[mesAtual.getMonth()]} ${mesAtual.getFullYear()}`;
+
+  const firstDay = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1);
+  const lastDay  = new Date(mesAtual.getFullYear(), mesAtual.getMonth()+1, 0);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = lastDay.getDate();
+
+  let html = '';
+  for (let i=0; i<startOffset; i++) html += '<div class="quadro-day empty-cell"></div>';
+
+  for (let d=1; d<=daysInMonth; d++) {
+    const date = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), d);
+    const dateISO = toISO(date);
+    let cls = '';
+    if (dateISO === hojeISO) cls += ' today';
+    const isFuture = dateISO > hojeISO;
+    if (isFuture) cls += ' future';
+    if (dateISO === diaSelecionado) cls += ' selected';
+
+    if (!isFuture) {
+      const {done, total} = diaStatus(dateISO, registrosQuadro);
+      if (total > 0) {
+        if (done === total) cls += ' full';
+        else if (done > 0) cls += ' partial';
+      }
+    }
+    let tempCls = '';
+    if (!isFuture && freezers.length) {
+      const {done, total} = tempDiaStatus(dateISO, tempRegistrosQuadro);
+      if (done === total) tempCls = 'full';
+      else if (done > 0) tempCls = 'partial';
+    }
+    const dots = `<div class="qd-dots"><div class="qd-dot op"></div>${freezers.length ? `<div class="qd-dot temp ${tempCls}"></div>` : ''}</div>`;
+    html += `<div class="quadro-day${cls}" onclick="${isFuture ? '' : `selecionarDia('${dateISO}')`}">${d}${dots}</div>`;
+  }
+  document.getElementById('quadroGrid').innerHTML = html;
+
+  if (diaSelecionado) renderDetalheDia(diaSelecionado);
+  else document.getElementById('quadroDetail').innerHTML = '';
+
+  renderPeriodoCards();
+}
+
+function selecionarDia(dateISO) {
+  diaSelecionado = (diaSelecionado === dateISO) ? null : dateISO;
+  renderQuadro();
+}
+
+function renderDetalheDia(dateISO) {
+  const d = new Date(dateISO + 'T00:00:00');
+  const dias = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const titulo = `${dias[d.getDay()]}, ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+
+  let html = `<div class="qd-card-title" style="margin-bottom:-2px">${titulo}</div>`;
+  let temAlgo = false;
+
+  DAILY_TURNOS.forEach(t => {
+    const label = TURNOS.find(x => x.key === t).label;
+    const its = itens.filter(i => i.turno === t);
+    if (!its.length) return;
+    temAlgo = true;
+    const done = its.filter(i => registrosQuadro.find(r => r.item_id===i.id && r.data===dateISO && r.concluido)).length;
+    html += `<div class="qd-card">
+      <div class="qd-card-title">${label} <span class="qd-prog">${done}/${its.length}</span></div>
+      ${its.map(i => {
+        const r = registrosQuadro.find(rg => rg.item_id===i.id && rg.data===dateISO && rg.concluido);
+        const hora = r && r.concluido_em ? new Date(r.concluido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  if (freezers.length) {
+    temAlgo = true;
+    const done = freezers.filter(f => tempRegistrosQuadro.find(r => r.freezer_id===f.id && r.data===dateISO)).length;
+    html += `<div class="qd-card">
+      <div class="qd-card-title">🌡️ Temperaturas <span class="qd-prog">${done}/${freezers.length}</span></div>
+      ${freezers.map(f => {
+        const r = tempRegistrosQuadro.find(rg => rg.freezer_id===f.id && rg.data===dateISO);
+        const hora = r && r.registrado_em ? new Date(r.registrado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r ? `✓ ${f.nome} — ${r.temperatura}°C` : `☐ ${f.nome}`}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  document.getElementById('quadroDetail').innerHTML = temAlgo ? html : '';
+}
+
+function renderPeriodoCards() {
+  const semanalKey = periodKey('limpeza_semanal');
+  const mensalKey  = periodKey('limpeza_mensal');
+
+  const monday = getMonday(hoje);
+  const sunday = addDays(monday, 6);
+  const rangeSemanal = `Semana ${monday.getDate().toString().padStart(2,'0')}/${(monday.getMonth()+1).toString().padStart(2,'0')} a ${sunday.getDate().toString().padStart(2,'0')}/${(sunday.getMonth()+1).toString().padStart(2,'0')}`;
+  const rangeMensal = MESES[hoje.getMonth()] + ' ' + hoje.getFullYear();
+
+  function cardHTML(turno, key, rangeLabel) {
+    const label = TURNOS.find(x => x.key === turno).label;
+    const its = itens.filter(i => i.turno === turno);
+    if (!its.length) {
+      return `<div class="qd-card">
+        <div class="qd-card-title">${label} <small>${rangeLabel}</small></div>
+        <div class="vazio" style="padding:14px 0">Nenhuma tarefa cadastrada.</div>
+      </div>`;
+    }
+    const done = its.filter(i => registros.find(r => r.item_id===i.id && r.data===key && r.concluido)).length;
+    return `<div class="qd-card">
+      <div class="qd-card-title">${label} <span class="qd-prog">${done}/${its.length}</span></div>
+      <div class="periodo-prog">${rangeLabel}</div>
+      ${its.map(i => {
+        const r = registros.find(rg => rg.item_id===i.id && rg.data===key && rg.concluido);
+        const data = r && r.concluido_em ? new Date(r.concluido_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '';
+        return `<div class="qd-task ${r?'done':''}">
+          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
+          ${r ? `<span class="qd-who">${r.responsavel||''}${data?' · '+data:''}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function tempComplianceHTML(startISO, totalDias, label) {
+    if (!freezers.length) {
+      return `<div class="qd-card">
+        <div class="qd-card-title">🌡️ Temperaturas <small>${label}</small></div>
+        <div class="vazio" style="padding:14px 0">Nenhum equipamento cadastrado.</div>
+      </div>`;
+    }
+    return `<div class="qd-card">
+      <div class="qd-card-title">🌡️ Temperaturas</div>
+      <div class="periodo-prog">${label}</div>
+      ${freezers.map(f => {
+        const dias = new Set(tempRegistros.filter(r => r.freezer_id===f.id && r.data >= startISO).map(r => r.data));
+        const ok = dias.size >= totalDias;
+        return `<div class="qd-task ${ok?'done':''}">
+          <span>${ok?'✓ ':'☐ '}${f.nome}</span>
+          <span class="qd-who">${dias.size}/${totalDias} dias</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  const diasSemana = Math.floor((hoje - monday) / 86400000) + 1;
+  const diasMes = hoje.getDate();
+
+  document.getElementById('periodoCards').innerHTML =
+    cardHTML('limpeza_semanal', semanalKey, rangeSemanal) +
+    cardHTML('limpeza_mensal', mensalKey, rangeMensal) +
+    tempComplianceHTML(toISO(monday), diasSemana, rangeSemanal) +
+    tempComplianceHTML(toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), diasMes, rangeMensal);
+}
+
+/* ══════════════ TEMPERATURAS ══════════════ */
+function getTempRegistro(freezerId) {
+  return tempRegistros.find(r => r.freezer_id === freezerId && r.data === hojeISO);
+}
+
+function renderTemperaturas() {
+  const wrap = document.getElementById('lista');
+  const addRow = `
+    <div class="add-task">
+      <input type="text" id="novoFreezerInput" placeholder="Novo equipamento…" onkeydown="if(event.key==='Enter')addFreezer()">
+      <button onclick="addFreezer()">＋</button>
+    </div>`;
+
+  if (!freezers.length) {
+    wrap.innerHTML = '<div class="vazio">Nenhum equipamento cadastrado.</div>' + addRow;
+    return;
+  }
+
+  wrap.innerHTML = freezers.map(f => {
+    const r = getTempRegistro(f.id);
+    const valorAtual = r ? r.temperatura : -18;
+    let meta = '';
+    if (r) {
+      const hora = r.registrado_em
+        ? new Date(r.registrado_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+        : '';
+      meta = `<div class="temp-meta">✓ ${r.responsavel || ''}${hora ? ' · ' + hora : ''}</div>`;
+    }
+    return `
+    <div class="temp-row ${r ? 'done' : ''}">
+      <div class="temp-info">
+        <div class="temp-nome">${f.nome}</div>
+        ${meta}
+      </div>
+      <div class="temp-stepper">
+        <div class="temp-btn" onclick="stepTemp('${f.id}', -1)">−</div>
+        <input type="number" class="temp-input" id="temp-${f.id}" value="${valorAtual}" step="1">
+        <div class="temp-btn" onclick="stepTemp('${f.id}', 1)">+</div>
+      </div>
+      <div class="temp-save" onclick="salvarTemp('${f.id}')" title="Registrar">✓</div>
+      <button class="chk-del" onclick="delFreezer('${f.id}')" title="Remover">✕</button>
+    </div>`;
+  }).join('') + addRow;
+}
+
+function stepTemp(id, delta) {
+  const input = document.getElementById('temp-' + id);
+  input.value = (parseFloat(input.value) || 0) + delta;
+}
+
+async function salvarTemp(freezerId) {
+  const nome = respAtual();
+  if (!nome) {
+    toast('Escolha quem está fazendo!', 'err');
+    return;
+  }
+  const valor = parseFloat(document.getElementById('temp-' + freezerId).value);
+  if (isNaN(valor)) return toast('Valor inválido.', 'err');
+  const existente = getTempRegistro(freezerId);
+  try {
+    if (existente) {
+      const r = await req(`temperaturas_registros?id=eq.${existente.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ temperatura: valor, responsavel: nome, registrado_em: new Date().toISOString() })
+      });
+      if (!r.ok) throw 0;
+      const [updated] = await r.json();
+      const idx = tempRegistros.findIndex(x => x.id === existente.id);
+      tempRegistros[idx] = updated;
+    } else {
+      const r = await req('temperaturas_registros', {
+        method: 'POST',
+        body: JSON.stringify({
+          freezer_id: freezerId, data: hojeISO,
+          temperatura: valor, responsavel: nome, registrado_em: new Date().toISOString()
+        })
+      });
+      if (!r.ok) throw 0;
+      const [novo] = await r.json();
+      tempRegistros.push(novo);
+    }
+    render();
+    toast('✓ Temperatura registrada!');
+  } catch { toast('Erro ao salvar.', 'err'); }
+}
+
+async function addFreezer() {
+  const input = document.getElementById('novoFreezerInput');
+  const nome = input.value.trim();
+  if (!nome) return toast('Digite o nome do equipamento!', 'err');
+  const maxOrdem = freezers.reduce((m, f) => Math.max(m, f.ordem || 0), 0);
+  try {
+    const r = await req('freezers', {
+      method: 'POST',
+      body: JSON.stringify({ nome, ordem: maxOrdem + 1, ativo: true })
+    });
+    if (!r.ok) throw 0;
+    const [novo] = await r.json();
+    freezers.push(novo);
+    render();
+    document.getElementById('novoFreezerInput').focus();
+    toast('✓ Equipamento adicionado!');
+  } catch { toast('Erro ao adicionar.', 'err'); }
+}
+
+async function delFreezer(id) {
+  if (!confirm('Remover este equipamento da lista?')) return;
+  try {
+    const r = await req('rpc/excluir_freezer', {
+      method: 'POST',
+      body: JSON.stringify({ freezer_id_param: id })
+    });
+    if (!r.ok) throw 0;
+    freezers = freezers.filter(f => f.id !== id);
+    tempRegistros = tempRegistros.filter(t => t.freezer_id !== id);
+    render();
+    toast('Equipamento removido.');
+  } catch { toast('Erro ao remover.', 'err'); }
+}
+
+/* ── FUNCIONÁRIOS (lista para escolher quem está fazendo) ── */
+let funcionarios = [];   // [{id, nome}]
+let funcLocal = false;   // true = sem tabela/banco → lista só neste aparelho
+const lerFuncLocal = () => { try { return JSON.parse(localStorage.getItem('fb_func_local') || '[]'); } catch { return []; } };
+const ordenarFunc = () => funcionarios.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+async function carregarFuncionarios() {
+  try {
+    const r = await req('funcionarios?ativo=eq.true&order=nome');
+    if (!r.ok) throw 0;
+    funcionarios = await r.json();
+    funcLocal = false;
+    // se havia nomes salvos só neste aparelho e o banco está vazio, envia para o banco
+    const loc = lerFuncLocal();
+    if (!funcionarios.length && loc.length) {
+      for (const nome of loc) { try { await req('funcionarios', {method:'POST', body: JSON.stringify({nome})}); } catch {} }
+      localStorage.removeItem('fb_func_local');
+      return carregarFuncionarios();
+    }
+  } catch {
+    funcLocal = true;
+    funcionarios = lerFuncLocal().map(nome => ({nome}));
+  }
+  renderResp();
+}
+
+function respAtual() {
+  const n = localStorage.getItem('fb_resp') || '';
+  return funcionarios.some(f => f.nome === n) ? n : '';
+}
+function setResp(nome) { localStorage.setItem('fb_resp', nome || ''); renderResp(); }
+
+function renderResp() {
+  const atual = respAtual();
+  const opts = funcionarios.length
+    ? '<option value="">Quem está fazendo?</option>' + funcionarios.map(f => `<option value="${f.nome}"${f.nome === atual ? ' selected' : ''}>${f.nome}</option>`).join('')
+    : '<option value="">Cadastre os funcionários no botão 👥</option>';
+  document.querySelectorAll('.resp-sel').forEach(sel => { sel.innerHTML = opts; sel.value = atual; });
+}
+
+function abrirFuncionarios() { renderFuncModal(); document.getElementById('fnModal').classList.add('show'); }
+function fecharFuncionarios() { document.getElementById('fnModal').classList.remove('show'); }
+function renderFuncModal() {
+  document.getElementById('fnNota').style.display = funcLocal ? 'block' : 'none';
+  document.getElementById('fnLista').innerHTML = funcionarios.length
+    ? funcionarios.map((f, i) => `<div class="fn-item"><span>${f.nome}</span><button onclick="removerFuncionario(${i})" title="Remover">✕</button></div>`).join('')
+    : '<div class="fn-vazio">Nenhum funcionário cadastrado.</div>';
+}
+
+async function addFuncionario() {
+  const inp = document.getElementById('fnNome');
+  const nome = inp.value.replace(/["'`<>]/g, '').trim().replace(/\s+/g, ' ');
+  if (!nome) return toast('Digite o nome do funcionário!', 'err');
+  if (funcionarios.some(f => f.nome.toLowerCase() === nome.toLowerCase())) return toast('Esse funcionário já está na lista!', 'err');
+  if (funcLocal) {
+    const lista = lerFuncLocal(); lista.push(nome);
+    localStorage.setItem('fb_func_local', JSON.stringify(lista));
+    funcionarios.push({nome});
+  } else {
+    try {
+      const r = await req('funcionarios', {method:'POST', body: JSON.stringify({nome})});
+      if (!r.ok) throw 0;
+      const [novo] = await r.json();
+      funcionarios.push(novo);
+    } catch { return toast('Erro ao cadastrar. Tente de novo.', 'err'); }
+  }
+  ordenarFunc();
+  inp.value = '';
+  setResp(nome);
+  renderFuncModal();
+  toast('✓ Funcionário cadastrado!');
+}
+
+async function removerFuncionario(i) {
+  const f = funcionarios[i];
+  if (!f) return;
+  if (!confirm(`Remover "${f.nome}" da lista?`)) return;
+  if (funcLocal) {
+    localStorage.setItem('fb_func_local', JSON.stringify(lerFuncLocal().filter(n => n !== f.nome)));
+  } else {
+    try {
+      const r = await req(`funcionarios?id=eq.${f.id}`, {method:'PATCH', body: JSON.stringify({ativo:false})});
+      if (!r.ok) throw 0;
+    } catch { return toast('Erro ao remover.', 'err'); }
+  }
+  funcionarios.splice(i, 1);
+  renderResp(); renderFuncModal();
+}
+
+carregarFuncionarios();
+
+load();
+</script>
+</body>
+</html>
