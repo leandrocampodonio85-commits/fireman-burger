@@ -687,6 +687,7 @@ body{
 
 <script>
 function voltar() { if (history.length > 1) history.back(); else location.href = 'index.html'; }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));   // mostra o texto digitado como texto (nunca como HTML)
 const URL_BASE = 'https://dujpusltkduhkgbbkzku.supabase.co';
 const KEY = 'sb_publishable_cB0TPoQUWXmGB6t-hCsdiQ_Ir2U_GZA';
 
@@ -782,25 +783,27 @@ function setMode(m) {
     document.getElementById('mode-' + k).classList.toggle('active', m === k);
     document.getElementById('screen-' + k).classList.toggle('active', m === k);
   });
-  if (m === 'quadro' && !registrosQuadro.length) loadQuadroMes();
+  if (m === 'quadro') loadQuadroMes();      // sempre busca de novo: mostra o que foi marcado agora há pouco
   render();
 }
 
 /* ── CARREGAR ── */
 // o servidor devolve no máximo 1000 linhas por pedido: busca em páginas até acabar
 async function pegarTudo(path) {
-  let tudo = [], off = 0;
+  let tudo = [], off = 0, primeiro = null;
   while (true) {
     const r = await req(`${path}${path.includes('?') ? '&' : '?'}order=id&limit=1000&offset=${off}`);
     if (!r.ok) throw new Error('status ' + r.status);
     const parte = await r.json();
+    if (parte.length && tudo.length && parte[0].id === primeiro) return tudo;   // o servidor repetiu a mesma página: para
+    if (parte.length) primeiro = parte[0].id;
     tudo = tudo.concat(parte);
-    if (parte.length < 1000) return tudo;
+    if (parte.length < 1000 || off >= 50000) return tudo;
     off += 1000;
   }
 }
 
-async function load() {
+async function load(silencioso = false) {
   const rangeStart = toISO(getMonday(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
   // para a tela do dia só precisa de hoje, da segunda-feira da semana e do dia 1 do mês (limpezas semanal e mensal)
   const chaves = [hojeISO, toISO(getMonday(hoje)), toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1))];
@@ -810,6 +813,7 @@ async function load() {
     itens = await rI.json();
     registros = await pegarTudo(`checklist_registros?data=in.(${chaves.join(',')})`);
   } catch {
+    if (silencioso) return;      // atualização automática que falhou: não mexe na tela
     document.getElementById('lista').innerHTML =
       '<div class="vazio">Erro de conexão.<br>Verifique e tente novamente.</div>';
     return;
@@ -826,9 +830,24 @@ async function load() {
     tempRegistros = [];
   }
 
-  renderTabs();
+  if (!silencioso) renderTabs();
   render();
 }
+
+/* ── ATUALIZAÇÃO AUTOMÁTICA (vê o que os outros aparelhos marcaram) ── */
+function podeAtualizar() {
+  if (emVoo.size) return false;                                       // tem gravação em andamento
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '')) return false;   // alguém digitando
+  return !['fnModal', 'tfModal', 'fxModal'].some(id => { const m = document.getElementById(id); return m && m.classList.contains('show'); });
+}
+async function atualizarSilencioso() {
+  if (document.hidden || !podeAtualizar()) return;
+  await load(true);
+  if (modoAtual === 'quadro') await loadQuadroMes();
+}
+setInterval(atualizarSilencioso, 45000);
+if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarSilencioso(); });
 
 function renderTabs() {
   document.getElementById('turnoTabs').innerHTML =
@@ -855,7 +874,8 @@ function setTurno(t) {
 
 function getRegistro(itemId, turno) {
   const key = periodKey(turno);
-  return registros.find(r => r.item_id === itemId && r.data === key);
+  const m = registros.filter(r => r.item_id === itemId && r.data === key);
+  return m.find(r => r.concluido) || m[0];   // se por algum motivo houver registro repetido, vale o que está marcado
 }
 
 /* ── FUNÇÕES E FILTRO ── */
@@ -892,11 +912,13 @@ function normFuncao(v) {
 }
 function renderFiltro() {
   const fa = funcaoAtual(), fe = filtroEfetivo();
-  const chip = (v, txt) => `<button class="f-chip${fe === v ? ' active' : ''}" onclick="setFiltro('${v}')">${txt}</button>`;
-  document.getElementById('filtroFuncao').innerHTML =
-    (fa ? chip('minhas', '👤 Minhas · ' + fa) : '') + chip('todas', 'Todas') + funcoesPresentes().map(f => chip(f, f)).join('');
-  document.getElementById('funcList').innerHTML = [...new Set(FUNCOES.concat(funcoesPresentes()))].map(f => `<option value="${f}">`).join('');
+  const chip = (v, txt) => `<button class="f-chip${fe === v ? ' active' : ''}" onclick="setFiltro('${v}')">${esc(txt)}</button>`;
+  const html = (fa ? chip('minhas', '👤 Minhas · ' + fa) : '') + chip('todas', 'Todas') + funcoesPresentes().map(f => chip(f, f)).join('');
+  if (html !== ultimoFiltroHTML) { document.getElementById('filtroFuncao').innerHTML = html; ultimoFiltroHTML = html; }
+  const dl = [...new Set(FUNCOES.concat(funcoesPresentes()))].map(f => `<option value="${esc(f)}">`).join('');
+  if (dl !== ultimaFuncList) { document.getElementById('funcList').innerHTML = dl; ultimaFuncList = dl; }
 }
+let ultimoFiltroHTML = '', ultimaFuncList = '';
 let ultimoUsuario = localStorage.getItem('fb_resp') || '';
 function onRespChange() {
   const atual = respAtual();
@@ -914,7 +936,7 @@ function atrasada(it) { return DAILY_TURNOS.includes(it.turno) && !!it.horario &
 function tagsHTML(it, mostrarFunc) {
   const t = [];
   if (it.horario) t.push(`<span class="tag-hora${atrasada(it) ? ' atr' : ''}">${atrasada(it) ? '⏰ atrasada · ' : ''}${it.horario}</span>`);
-  if (mostrarFunc) t.push(`<span class="tag-func">${it.funcao || 'Geral'}</span>`);
+  if (mostrarFunc) t.push(`<span class="tag-func">${esc(it.funcao || 'Geral')}</span>`);
   return t.length ? `<div class="chk-tags">${t.join('')}</div>` : '';
 }
 
@@ -925,14 +947,14 @@ function linhaTarefa(it) {
   let meta = '';
   if (done && r.responsavel) {
     const hora = r.concluido_em ? new Date(r.concluido_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '';
-    meta = `<div class="chk-meta">✓ ${r.responsavel}${hora ? ' · ' + hora : ''}</div>`;
+    meta = `<div class="chk-meta">✓ ${esc(r.responsavel)}${hora ? ' · ' + hora : ''}</div>`;
   }
   const fe = filtroEfetivo();
   return `
   <div class="chk-row ${done ? 'done' : ''} ${atrasada(it) ? 'atrasada' : ''} ${selecionada === it.id ? 'selected' : ''}" onclick="toggle('${it.id}', ${!!done})">
     <div class="chk-box">✓</div>
     <div class="chk-info">
-      <div class="chk-tarefa">${it.tarefa}</div>
+      <div class="chk-tarefa">${esc(it.tarefa)}</div>
       ${tagsHTML(it, fe === 'todas' || fe === 'minhas')}
       ${meta}
     </div>
@@ -977,7 +999,7 @@ function reorderBarHTML(lista) {
   <div class="reorder-bar ${selecionada && idx >= 0 ? 'show' : ''}" id="reorderBar">
     <div class="reorder-bar-info">
       <small>Reposicionar</small>
-      ${idx >= 0 ? lista[idx].tarefa : ''}
+      ${idx >= 0 ? esc(lista[idx].tarefa) : ''}
     </div>
     <div class="reorder-btn ${(idx <= 0) ? 'disabled' : ''}" onclick="moverItem(selecionada, -1)">▲</div>
     <div class="reorder-btn ${(idx < 0 || idx === lista.length - 1) ? 'disabled' : ''}" onclick="moverItem(selecionada, 1)">▼</div>
@@ -1025,7 +1047,7 @@ function render() {
         if (et) {
           const grupo = lista.filter(x => (x.etapa || '') === et);
           const feitos = grupo.filter(feitoItem).length;
-          cab = `<div class="etapa-head${feitos === grupo.length ? ' ok' : ''}">${et}<span>${feitos}/${grupo.length}</span></div>`;
+          cab = `<div class="etapa-head${feitos === grupo.length ? ' ok' : ''}">${esc(et)}<span>${feitos}/${grupo.length}</span></div>`;
         }
       }
       return cab + linhaTarefa(it);
@@ -1053,41 +1075,53 @@ function render() {
   }
 }
 
+const emVoo = new Set();   // gravações em andamento (evita registro duplicado no toque duplo)
 async function toggle(itemId, isDone) {
+  if (emVoo.has(itemId)) return;
+  emVoo.add(itemId);
+  try { await toggleInterno(itemId, isDone); } finally { emVoo.delete(itemId); }
+}
+async function toggleInterno(itemId, isDone) {
+  await aguardarFunc();
   const nome = respAtual();
   if (!isDone && !nome) {
     exigirResp();
     return;
   }
   const item = itens.find(i => i.id === itemId);
+  if (!item) { await load(); return; }      // a tarefa foi removida em outro aparelho
   const key = periodKey(item.turno);
-  const existente = getRegistro(itemId, item.turno);
   try {
-    if (existente) {
-      const r = await req(`checklist_registros?id=eq.${existente.id}`, {
+    const doItem = registros.filter(r => r.item_id === itemId && r.data === key);
+    if (isDone) {          // desmarcar: tira a marca de todos os registros desse dia (inclusive repetidos)
+      for (const reg of doItem.filter(r => r.concluido)) {
+        const r = await req(`checklist_registros?id=eq.${reg.id}`, { method: 'PATCH', body: JSON.stringify({ concluido: false }) });
+        if (!r.ok) throw 0;
+        const [updated] = await r.json();
+        if (!updated) throw 0;
+        registros[registros.findIndex(x => x.id === reg.id)] = updated;
+      }
+    } else if (doItem.length) {
+      const r = await req(`checklist_registros?id=eq.${doItem[0].id}`, {
         method: 'PATCH',
-        body: JSON.stringify(isDone
-          ? { concluido: false }
-          : { concluido: true, responsavel: nome, concluido_em: new Date().toISOString() })
+        body: JSON.stringify({ concluido: true, responsavel: nome, concluido_em: new Date().toISOString() })
       });
       if (!r.ok) throw 0;
       const [updated] = await r.json();
-      const idx = registros.findIndex(x => x.id === existente.id);
-      registros[idx] = updated;
+      if (!updated) throw 0;
+      registros[registros.findIndex(x => x.id === doItem[0].id)] = updated;
     } else {
       const r = await req('checklist_registros', {
         method: 'POST',
-        body: JSON.stringify({
-          item_id: itemId, data: key,
-          concluido: true, responsavel: nome, concluido_em: new Date().toISOString()
-        })
+        body: JSON.stringify({ item_id: itemId, data: key, concluido: true, responsavel: nome, concluido_em: new Date().toISOString() })
       });
       if (!r.ok) throw 0;
       const [novo] = await r.json();
+      if (!novo) throw 0;
       registros.push(novo);
     }
     render();
-  } catch { toast('Erro ao salvar.', 'err'); }
+  } catch { toast('Erro ao salvar. Atualizando a lista…', 'err'); await load(); }
 }
 
 // grava com todos os campos; se o banco ainda não tem alguma coluna nova, tenta de novo com menos campos
@@ -1149,7 +1183,7 @@ function editarTarefa(id) {
   document.getElementById('tfFuncao').value = it.funcao || 'Geral';
   document.getElementById('tfHora').value = it.horario || '';
   document.getElementById('tfEtapa').value = it.etapa || '';
-  document.getElementById('etapaList').innerHTML = etapasDoTurno(it.turno).map(e => `<option value="${e}">`).join('');
+  document.getElementById('etapaList').innerHTML = etapasDoTurno(it.turno).map(e => `<option value="${esc(e)}">`).join('');
   document.getElementById('tfModal').classList.add('show');
 }
 function fecharTarefa() { document.getElementById('tfModal').classList.remove('show'); editTarefaId = null; }
@@ -1251,7 +1285,7 @@ function atualizarBadge() {
 }
 function irTemperaturas() { turnoAtivo = 'temperaturas'; renderTabs(); setMode('tarefas'); }
 function linhaPend(it) {
-  return `<div class="pend-row" onclick="toggle('${it.id}', false)"><span class="pend-box">☐</span><span class="pend-txt">${it.tarefa}</span>${tagsHTML(it, true).replace('chk-tags', 'chk-tags" style="margin:0')}</div>`;
+  return `<div class="pend-row" onclick="toggle('${it.id}', false)"><span class="pend-box">☐</span><span class="pend-txt">${esc(it.tarefa)}</span>${tagsHTML(it, true).replace('chk-tags', 'chk-tags" style="margin:0')}</div>`;
 }
 function renderPendencias() {
   const p = calcPendencias();
@@ -1263,11 +1297,11 @@ function renderPendencias() {
   });
   if (p.tempFora.length) {
     h += `<div class="pend-card fora"><div class="pend-titulo">🌡️ Temperatura fora da faixa<span>${p.tempFora.length}</span></div>` +
-      p.tempFora.map(x => `<div class="pend-row fora" onclick="irTemperaturas()">⚠ ${x.f.nome}: ${x.r.temperatura}°C (faixa ${txtFaixa(x.f)})</div>`).join('') + '</div>';
+      p.tempFora.map(x => `<div class="pend-row fora" onclick="irTemperaturas()">⚠ ${esc(x.f.nome)}: ${x.r.temperatura}°C (faixa ${txtFaixa(x.f)})</div>`).join('') + '</div>';
   }
   if (p.tempFalta.length) {
     h += `<div class="pend-card"><div class="pend-titulo">🌡️ Temperatura não registrada<span>${p.tempFalta.length}</span></div>` +
-      p.tempFalta.map(f => `<div class="pend-row" onclick="irTemperaturas()"><span class="pend-box">☐</span><span class="pend-txt">${f.nome}</span></div>`).join('') + '</div>';
+      p.tempFalta.map(f => `<div class="pend-row" onclick="irTemperaturas()"><span class="pend-box">☐</span><span class="pend-txt">${esc(f.nome)}</span></div>`).join('') + '</div>';
   }
   if (p.periodo.length) {
     h += '<div class="pend-sub">Limpezas do período (ainda dá tempo)</div>';
@@ -1407,8 +1441,8 @@ function renderDetalheDia(dateISO) {
         const r = registrosQuadro.find(rg => rg.item_id===i.id && rg.data===dateISO && rg.concluido);
         const hora = r && r.concluido_em ? new Date(r.concluido_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
         return `<div class="qd-task ${r?'done':''}">
-          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
-          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+          <span>${r?'✓ ':'☐ '}${esc(i.tarefa)}</span>
+          ${r ? `<span class="qd-who">${esc(r.responsavel||'')}${hora?' · '+hora:''}</span>` : ''}
         </div>`;
       }).join('')}
     </div>`;
@@ -1424,8 +1458,8 @@ function renderDetalheDia(dateISO) {
         const hora = r && r.registrado_em ? new Date(r.registrado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
         const fora = r && foraDaFaixa(f, r.temperatura);
         return `<div class="qd-task ${r?'done':''} ${fora?'fora':''}">
-          <span>${r ? (fora ? `⚠ ${f.nome} — ${r.temperatura}°C (fora da faixa)` : `✓ ${f.nome} — ${r.temperatura}°C`) : `☐ ${f.nome}`}</span>
-          ${r ? `<span class="qd-who">${r.responsavel||''}${hora?' · '+hora:''}</span>` : ''}
+          <span>${r ? (fora ? `⚠ ${esc(f.nome)} — ${r.temperatura}°C (fora da faixa)` : `✓ ${esc(f.nome)} — ${r.temperatura}°C`) : `☐ ${esc(f.nome)}`}</span>
+          ${r ? `<span class="qd-who">${esc(r.responsavel||'')}${hora?' · '+hora:''}</span>` : ''}
         </div>`;
       }).join('')}
     </div>`;
@@ -1460,8 +1494,8 @@ function renderPeriodoCards() {
         const r = registros.find(rg => rg.item_id===i.id && rg.data===key && rg.concluido);
         const data = r && r.concluido_em ? new Date(r.concluido_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '';
         return `<div class="qd-task ${r?'done':''}">
-          <span>${r?'✓ ':'☐ '}${i.tarefa}</span>
-          ${r ? `<span class="qd-who">${r.responsavel||''}${data?' · '+data:''}</span>` : ''}
+          <span>${r?'✓ ':'☐ '}${esc(i.tarefa)}</span>
+          ${r ? `<span class="qd-who">${esc(r.responsavel||'')}${data?' · '+data:''}</span>` : ''}
         </div>`;
       }).join('')}
     </div>`;
@@ -1481,7 +1515,7 @@ function renderPeriodoCards() {
         const dias = new Set(tempRegistros.filter(r => r.freezer_id===f.id && r.data >= startISO).map(r => r.data));
         const ok = dias.size >= totalDias;
         return `<div class="qd-task ${ok?'done':''}">
-          <span>${ok?'✓ ':'☐ '}${f.nome}</span>
+          <span>${ok?'✓ ':'☐ '}${esc(f.nome)}</span>
           <span class="qd-who">${dias.size}/${totalDias} dias</span>
         </div>`;
       }).join('')}
@@ -1501,7 +1535,8 @@ function renderPeriodoCards() {
 /* ══════════════ TEMPERATURAS ══════════════ */
 let tempDraft = {};   // valores digitados e ainda não salvos
 function getTempRegistro(freezerId) {
-  return tempRegistros.find(r => r.freezer_id === freezerId && r.data === hojeISO);
+  const m = tempRegistros.filter(r => r.freezer_id === freezerId && r.data === hojeISO);
+  return m.sort((a, b) => String(b.registrado_em || '').localeCompare(String(a.registrado_em || '')))[0];   // se houver repetido, vale o mais recente
 }
 
 /* faixa de temperatura de cada equipamento */
@@ -1548,12 +1583,12 @@ function renderTemperaturas() {
       const hora = r.registrado_em
         ? new Date(r.registrado_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
         : '';
-      meta = `<div class="temp-meta${fora ? ' fora' : ''}">${fora ? '⚠ FORA DA FAIXA · ' : '✓ '}${r.responsavel || ''}${hora ? ' · ' + hora : ''}</div>`;
+      meta = `<div class="temp-meta${fora ? ' fora' : ''}">${fora ? '⚠ FORA DA FAIXA · ' : '✓ '}${esc(r.responsavel || '')}${hora ? ' · ' + hora : ''}</div>`;
     }
     return `
     <div class="temp-row ${fora ? 'alerta' : (r ? 'done' : '')}">
       <div class="temp-info">
-        <div class="temp-nome">${f.nome}</div>
+        <div class="temp-nome">${esc(f.nome)}</div>
         <div class="temp-faixa" onclick="abrirFaixa('${f.id}')">faixa: ${txtFaixa(f)} ✎</div>
         ${meta}
       </div>
@@ -1582,6 +1617,13 @@ function stepTemp(id, delta) {
 }
 
 async function salvarTemp(freezerId) {
+  const k = 't' + freezerId;
+  if (emVoo.has(k)) return;
+  emVoo.add(k);
+  try { await salvarTempInterno(freezerId); } finally { emVoo.delete(k); }
+}
+async function salvarTempInterno(freezerId) {
+  await aguardarFunc();
   const nome = respAtual();
   if (!nome) {
     exigirResp();
@@ -1598,8 +1640,8 @@ async function salvarTemp(freezerId) {
       });
       if (!r.ok) throw 0;
       const [updated] = await r.json();
-      const idx = tempRegistros.findIndex(x => x.id === existente.id);
-      tempRegistros[idx] = updated;
+      if (!updated) throw 0;
+      tempRegistros[tempRegistros.findIndex(x => x.id === existente.id)] = updated;
     } else {
       const r = await req('temperaturas_registros', {
         method: 'POST',
@@ -1610,6 +1652,7 @@ async function salvarTemp(freezerId) {
       });
       if (!r.ok) throw 0;
       const [novo] = await r.json();
+      if (!novo) throw 0;
       tempRegistros.push(novo);
     }
     delete tempDraft[freezerId];
@@ -1617,7 +1660,7 @@ async function salvarTemp(freezerId) {
     const f = freezers.find(x => x.id === freezerId);
     if (f && foraDaFaixa(f, valor)) toast(`⚠ ${f.nome} fora da faixa (${txtFaixa(f)})!`, 'err');
     else toast('✓ Temperatura registrada!');
-  } catch { toast('Erro ao salvar.', 'err'); }
+  } catch { toast('Erro ao salvar. Atualizando…', 'err'); await load(); }
 }
 
 /* editar a faixa de temperatura */
@@ -1745,7 +1788,7 @@ function renderResp() {
 
 function opcoesFuncaoPessoa(sel) {
   const lista = FUNCOES_PESSOA.includes(sel) || !sel ? FUNCOES_PESSOA : FUNCOES_PESSOA.concat([sel]);
-  return '<option value="">Sem função</option>' + lista.map(f => `<option value="${f}"${f === sel ? ' selected' : ''}>${f}</option>`).join('');
+  return '<option value="">Sem função</option>' + lista.map(f => `<option value="${esc(f)}"${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
 }
 
 function abrirFuncionarios() { renderFuncModal(); document.getElementById('fnModal').classList.add('show'); }
@@ -1755,7 +1798,7 @@ function renderFuncModal() {
   document.getElementById('fnNota').style.display = funcLocal ? 'block' : 'none';
   document.getElementById('fnFuncao').innerHTML = opcoesFuncaoPessoa('');
   document.getElementById('fnLista').innerHTML = funcionarios.length
-    ? funcionarios.map((f, i) => `<div class="fn-item"><div class="fn-nome${f.nome === atual ? ' atual' : ''}" onclick="escolherFunc(${i})">${f.nome}${f.nome === atual ? ' ✓' : ''}</div><select class="fn-func" onchange="mudarFuncaoFunc(${i}, this.value)">${opcoesFuncaoPessoa(f.funcao || '')}</select><button onclick="removerFuncionario(${i})" title="Remover">✕</button></div>`).join('')
+    ? funcionarios.map((f, i) => `<div class="fn-item"><div class="fn-nome${f.nome === atual ? ' atual' : ''}" onclick="escolherFunc(${i})">${esc(f.nome)}${f.nome === atual ? ' ✓' : ''}</div><select class="fn-func" onchange="mudarFuncaoFunc(${i}, this.value)">${opcoesFuncaoPessoa(f.funcao || '')}</select><button onclick="removerFuncionario(${i})" title="Remover">✕</button></div>`).join('')
     : '<div class="fn-vazio">Nenhum funcionário cadastrado. Digite um nome abaixo.</div>';
 }
 function escolherFunc(i) {
@@ -1826,7 +1869,8 @@ async function removerFuncionario(i) {
   renderResp(); renderFuncModal();
 }
 
-carregarFuncionarios();
+let funcPronto = carregarFuncionarios();
+async function aguardarFunc() { await funcPronto; }   // espera a lista de funcionários chegar (rede lenta) antes de pedir o nome
 
 load();
 </script>

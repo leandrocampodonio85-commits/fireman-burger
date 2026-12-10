@@ -462,6 +462,10 @@ async function fazerBackup() {
 
 atualizarInfoBackup();
 carregarPainel();
+// atualiza o painel ao voltar para a página e a cada 3 minutos
+document.addEventListener('visibilitychange', () => { if (!document.hidden) carregarPainel(); });
+window.addEventListener('pageshow', e => { if (e.persisted) carregarPainel(); });
+setInterval(() => { if (!document.hidden) carregarPainel(); }, 180000);
 </script>
 </body>
 </html>

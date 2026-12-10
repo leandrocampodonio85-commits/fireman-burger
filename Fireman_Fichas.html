@@ -602,6 +602,7 @@ body{
 
 <script>
 function voltar() { if (history.length > 1) history.back(); else location.href = 'index.html'; }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));   // mostra o texto digitado como texto (nunca como HTML)
 const URL_BASE = 'https://dujpusltkduhkgbbkzku.supabase.co';
 const KEY = 'sb_publishable_cB0TPoQUWXmGB6t-hCsdiQ_Ir2U_GZA';
 
@@ -619,13 +620,29 @@ const CAT_ORDEM = [
 ];
 
 const req = (path, opts = {}) => fetch(`${URL_BASE}/rest/v1/${path}`, {
+  ...opts,
   headers: {
     'apikey': KEY, 'Authorization': `Bearer ${KEY}`,
     'Content-Type': 'application/json',
     'Prefer': opts.prefer || 'return=representation',
     ...opts.headers
-  }, ...opts
+  }
 });
+
+// o servidor devolve no máximo 1000 linhas por pedido: busca em páginas até acabar
+async function pegarTudo(path) {
+  let tudo = [], off = 0, primeiro = null;
+  while (true) {
+    const r = await req(`${path}${path.includes('?') ? '&' : '?'}order=id&limit=1000&offset=${off}`);
+    if (!r.ok) throw new Error('status ' + r.status);
+    const parte = await r.json();
+    if (parte.length && tudo.length && parte[0].id === primeiro) return tudo;
+    if (parte.length) primeiro = parte[0].id;
+    tudo = tudo.concat(parte);
+    if (parte.length < 1000 || off >= 50000) return tudo;
+    off += 1000;
+  }
+}
 
 /* ── RELÓGIO ── */
 function tick() {
@@ -668,7 +685,7 @@ function renderCategoriaPills() {
   row.innerHTML = `<button class="f-pill cat ${filtroCategoria==='' ? 'active':''}" data-cat="" onclick="setFiltroCategoria('')">Todas categorias</button>`
     + ordenadas.map(c => {
         const n = cacheReceitas.filter(r => (r.categoria||'Outros') === c).length;
-        return `<button class="f-pill cat ${filtroCategoria===c ? 'active':''}" data-cat="${c}" onclick="setFiltroCategoria('${c.replace(/'/g,"\\'")}')">${c} (${n})</button>`;
+        return `<button class="f-pill cat ${filtroCategoria===c ? 'active':''}" data-cat="${esc(c)}" onclick="setFiltroCategoria(this.dataset.cat)">${esc(c)} (${n})</button>`;
       }).join('');
 }
 
@@ -683,13 +700,10 @@ function toast(msg, tipo) {
 /* ── CARREGAR ── */
 async function load() {
   try {
-    const [rR, rI] = await Promise.all([
-      req('receitas?select=*&order=nome'),
-      req('ingredientes?select=*')
-    ]);
-    if (!rR.ok || !rI.ok) throw 0;
+    const rR = await req('receitas?select=*&order=nome');
+    if (!rR.ok) throw 0;
     cacheReceitas     = await rR.json();
-    cacheIngredientes = await rI.json();
+    cacheIngredientes = await pegarTudo('ingredientes?select=*');
     renderCategoriaPills();
     renderFichas();
     updateStats();
@@ -754,25 +768,25 @@ function renderFichas() {
         </tr></thead>
         <tbody>${ings.map(i => `
           <tr>
-            <td>${i.item}</td>
-            <td>${i.quantidade} ${i.unidade||''}</td>
+            <td>${esc(i.item)}</td>
+            <td>${i.quantidade ?? 0} ${esc(i.unidade||'')}</td>
             <td>R$ ${parseFloat(i.custo_total||0).toFixed(2)}</td>
-            <td><button class="btn-edit-ing" onclick="abrirModal('${r.id}','${i.id}','${i.item.replace(/'/g,"\\'")}',${i.quantidade},'${i.unidade||''}',${i.custo_unitario||0})" title="Editar">✏</button></td>
+            <td><button class="btn-edit-ing" onclick="abrirModalPorId('${r.id}','${i.id}')" title="Editar">✏</button></td>
           </tr>`).join('')}
         </tbody>
       </table>` : '<p style="font-size:13px;color:var(--text-3);margin-bottom:16px;font-style:italic">Nenhum ingrediente cadastrado.</p>';
 
     const preparoHtml = r.modo_preparo
-      ? `<div class="preparo-box">${r.modo_preparo}</div>`
+      ? `<div class="preparo-box">${esc(r.modo_preparo)}</div>`
       : `<div class="preparo-box preparo-vazio">Modo de preparo não cadastrado.</div>`;
 
     return `
     <div class="rec-card" id="card-${r.id}">
       <div class="rec-header" onclick="toggleCard('${r.id}')">
         <div class="rec-left">
-          <div class="rec-nome">${r.nome}</div>
+          <div class="rec-nome">${esc(r.nome)}</div>
           <div class="rec-badges">
-            <span class="badge cat">${r.categoria || 'Outros'}</span>
+            <span class="badge cat">${esc(r.categoria || 'Outros')}</span>
             <span class="badge ${r.ativo !== false ? 'ativo':'inativo'}">${r.ativo !== false ? 'Ativo':'Inativo'}</span>
             ${r.tempo_preparo ? `<span class="badge">${r.tempo_preparo} min</span>` : ''}
             ${ings.length ? `<span class="badge">${ings.length} ing.</span>` : ''}
@@ -832,6 +846,10 @@ function toggleCard(id) {
 }
 
 /* ── MODAL ── */
+function abrirModalPorId(rId, ingId) {
+  const ing = cacheIngredientes.find(x => x.id === ingId);
+  if (ing) abrirModal(rId, ingId, ing.item, ing.quantidade, ing.unidade, ing.custo_unitario);
+}
 function abrirModal(rId, ingId, nome, qtd, un, custo) {
   modalReceitaId = rId; modalIngId = ingId;
   document.getElementById('mIngNome').value  = nome;
@@ -995,7 +1013,7 @@ function editarReceita(id) {
       div.className = 'ing-form-item'; div.id = divId;
       div.dataset.ingId = ing.id;
       div.innerHTML = `
-        <input type="text" class="ing-nome" value="${ing.item}">
+        <input type="text" class="ing-nome" value="${esc(ing.item)}">
         <input type="number" class="ing-qtd" value="${ing.quantidade}" min="0" step="0.01">
         <select class="ing-un">
           ${['un','g','kg','ml','L','pct','cx'].map(u => `<option ${u===ing.unidade?'selected':''}>${u}</option>`).join('')}
